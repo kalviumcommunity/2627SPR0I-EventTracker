@@ -179,6 +179,90 @@ The committed `.env.example` files contain placeholders or safe local defaults o
 | `VITE_GOOGLE_CLIENT_ID` | Frontend (Vite) | Public Google OAuth client ID; use the same client ID as `GOOGLE_CLIENT_ID`. |
 
 `frontend/.env` and `frontend/.env.demo` are ignored local files. The backend `.env` variants are also ignored; only the `.example` templates are committed.
+Removing the named volume deletes the stored database data.
+
+## Testing the Application
+
+Verify the main application workflow manually:
+
+1. Sign in using Google OAuth.
+2. Confirm that the user is authenticated.
+3. Create an event board.
+4. Confirm that the board appears on the dashboard.
+5. Copy the board's invitation code.
+6. Sign in using another account.
+7. Join the board using the invitation code.
+8. Confirm that the joined user can view the same board and its members.
+9. Create a duty as the organiser.
+10. Assign the duty to the volunteer account.
+11. Confirm that the volunteer can view the assigned duty.
+12. Update the duty description and status as the assigned volunteer.
+13. Confirm that the volunteer cannot edit restricted fields or delete the duty.
+14. Confirm that the organiser can edit and delete duties.
+15. Refresh the application and verify that authentication and saved data behave correctly.
+16. Restart the application and PostgreSQL container while retaining the named volume, then confirm that saved data remains available.
+
+## Project Scope
+
+The MVP focuses on:
+
+- Google OAuth authentication.
+- User identification.
+- Board creation and management.
+- Volunteer invitations through unique invitation codes.
+- Board membership and permissions.
+- Duty creation and assignment.
+- Duty status tracking.
+- Duty updates by assigned volunteers.
+- PostgreSQL relational data storage.
+- PostgreSQL-backed session management.
+- Persistent database storage through Docker volumes.
+
+The following features are outside the initial MVP scope:
+
+- AI-based volunteer assignment.
+- Automated notifications.
+- Volunteer attendance tracking.
+- Payment management.
+- Advanced analytics.
+- Automated scheduling.
+- Real-time chat.
+- Dedicated mobile application.
+- File attachments.
+- Multiple volunteers assigned to one duty.
+- Separate written progress-update history.
+
+## Incident Tracking
+
+The [team board](Docs/team-board.md) tracks the reported sign-in redirect incident. The report is based on the behavior described by the team and has not yet been independently reproduced. Use the [workflow submission checklist](Docs/workflow-submission.md) when preparing a branch, pull request, teammate review, and recording.
+
+## Demo Link
+
+**Live Demo:** Add your deployed application URL once deployment is complete.
+
+## Project Board
+## Environment and Security
+
+### Where runtime secrets live
+
+For a deployed app, store sensitive values such as `DATABASE_URL` (which includes the database password) and `SESSION_SECRET` in the **faculty-host secret settings** and inject them into the backend at runtime. `GOOGLE_CLIENT_ID` is a client identifier, not a secret; configure it for the backend runtime without putting credentials in frontend `VITE_*` variables. Use a GitHub Actions secret only if a workflow needs a credential; CI secrets are not the deployed app's runtime secret store.
+
+The committed [backend example config](backend/.env.example) uses placeholder credentials. Copy it for local development and replace the placeholders in your ignored `backend/.env`. The backend `.gitignore` ignores `.env` and `.env.*` runtime files while allowing `.env.example` templates. A `.gitignore` rule only prevents an untracked file from being added by normal `git add`; it does not remove a file already tracked or erase it from prior commits.
+
+### Check Git history for committed env files
+
+Fetch current remote branch references, then check every available ref's history for runtime `.env` files (the command lists commit IDs and file paths, not file contents):
+
+```bash
+git fetch --all --prune
+git log --all --full-history --format="%h %s" --name-status -- ":(glob)**/.env" ":(glob)**/.env.*" ":(exclude,glob)**/*.example"
+```
+
+This is a no-cost history check for files named `.env` or `.env.*`, including files later deleted; it excludes `.example` templates. It is not a full secret scanner: it misses secrets pasted into other filenames, unusual or encoded formats, and commits not reachable from refs fetched into this clone (including other clones and forks). A clean result does not prove a secret was never committed.
+
+If the check or a teammate finds a real secret in any commit, do not paste it into the pull request or rewrite shared history yourself. Tell the mentor and rotate/revoke it immediately; deleting it from the latest commit or adding it to `.gitignore` does not remove it from earlier commits.
+
+**Question: “I deleted the password from the latest commit. Is the secret out of Git?” No.** Earlier commits can still contain it, so treat it as exposed, tell the mentor, and rotate it.
 
 ## License
 
