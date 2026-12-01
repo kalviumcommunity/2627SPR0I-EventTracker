@@ -40,6 +40,7 @@ const boardRoutes = require("./routes/boards");
 const dutyRoutes = require("./routes/duties");
 
 const app = express();
+app.set("trust proxy", 1);
 
 // Middleware
 app.use(
