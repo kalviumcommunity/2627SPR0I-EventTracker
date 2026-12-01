@@ -12,6 +12,8 @@ jobs:
   build:
     name: Build backend image
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Check out repository
