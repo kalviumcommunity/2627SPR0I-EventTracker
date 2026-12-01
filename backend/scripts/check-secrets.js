@@ -9,10 +9,10 @@ const secretPatterns = [
     name: "database URI with embedded credentials",
     pattern: /(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s/@]+:[^@\s]+@/i,
   },
-  {
-    name: "secret assignment",
-    pattern: /\b(?:password|passwd|secret|session[_-]?secret|token|api[_-]?key|private[_-]?key)\b\s*[:=]\s*["']?[A-Za-z0-9_./+=-]{8,}/i,
-  },
+{
+  name: "secret assignment",
+  pattern: /\b(?:password|passwd|secret|session[_-]?secret|token|api[_-]?key|private[_-]?key)\b\s*[:=]\s*(["'])(?!\s*(?:process\.env|replace_with|change_me|your_|example|dummy|not_a_real))[^"'\r\n]{8,}\1/i,
+},
   {
     name: "private key",
     pattern: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,

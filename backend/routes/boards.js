@@ -1,9 +1,9 @@
 const express = require("express");
 const crypto = require("crypto");
 const { pool } = require("../config/db");
-
+const authenticateToken = require("../middleware/auth");
 const router = express.Router();
-
+router.use(authenticateToken);
 // Validate PostgreSQL UUIDs before querying.
 function isValidUUID(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -18,7 +18,7 @@ function generateInviteCode() {
 
 // CREATE A BOARD
 router.post("/create", async (req, res) => {
-  if (!req.session.userId) {
+  if (!req.user.id) {
     return res.status(401).json({
       message: "Please log in to create a board.",
     });
@@ -67,7 +67,7 @@ router.post("/create", async (req, res) => {
           boardDate,
           location?.trim() || "",
           inviteCode,
-          req.session.userId,
+          req.user.id,
         ]
       );
 
@@ -77,7 +77,7 @@ router.post("/create", async (req, res) => {
       await client.query(
         `INSERT INTO board_members (board_id, user_id, role)
          VALUES ($1, $2, $3)`,
-        [board.id, req.session.userId, "organiser"]
+        [board.id, req.user.id, "organiser"]
       );
 
       await client.query("COMMIT");
@@ -122,7 +122,7 @@ router.post("/create", async (req, res) => {
 // JOIN A BOARD
 router.post("/join", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to join a board.",
       });
@@ -157,7 +157,7 @@ router.post("/join", async (req, res) => {
        VALUES ($1, $2, 'volunteer')
        ON CONFLICT (board_id, user_id) DO NOTHING
        RETURNING id`,
-      [boardId, req.session.userId]
+      [boardId, req.user.id]
     );
 
     const alreadyMember = membershipResult.rows.length === 0;
@@ -181,7 +181,7 @@ router.post("/join", async (req, res) => {
 // GET ALL BOARDS BELONGING TO THE LOGGED-IN USER
 router.get("/my-boards", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to view your boards.",
       });
@@ -199,7 +199,7 @@ router.get("/my-boards", async (req, res) => {
        INNER JOIN board_members bm ON bm.board_id = b.id
        WHERE bm.user_id = $1
        ORDER BY b.created_at DESC`,
-      [req.session.userId]
+      [req.user.id]
     );
 
     return res.status(200).json({
@@ -224,7 +224,7 @@ router.get("/my-boards", async (req, res) => {
 // GET DETAILS OF A PARTICULAR BOARD
 router.get("/:boardId", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to view this board.",
       });
@@ -270,7 +270,7 @@ router.get("/:boardId", async (req, res) => {
       `SELECT role
        FROM board_members
        WHERE board_id = $1 AND user_id = $2`,
-      [boardId, req.session.userId]
+      [boardId, req.user.id]
     );
 
     if (membershipResult.rows.length === 0) {

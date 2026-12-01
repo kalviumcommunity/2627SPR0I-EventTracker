@@ -1,6 +1,8 @@
 const express = require("express");
+const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 const { pool } = require("../config/db");
+const authenticateToken = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -78,40 +80,25 @@ router.post("/google", async (req, res) => {
       isNewUser = true;
     }
 
-    // Create a fresh login session
-    req.session.regenerate((error) => {
-      if (error) {
-        console.error("Session error:", error);
+    // Generate JWT
+    const token = jwt.sign(
+      { userId: user.id },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
 
-        return res.status(500).json({
-          message: "Could not create login session",
-        });
-      }
-
-      req.session.userId = user.id;
-
-      req.session.save((error) => {
-        if (error) {
-          console.error("Session save error:", error);
-
-          return res.status(500).json({
-            message: "Could not save login session",
-          });
-        }
-
-        return res.status(200).json({
-          message: isNewUser
-            ? "Registration successful"
-            : "Login successful",
-          isNewUser,
-          user: {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            picture: user.picture,
-          },
-        });
-      });
+    return res.status(200).json({
+      message: isNewUser
+        ? "Registration successful"
+        : "Login successful",
+      isNewUser,
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        picture: user.picture,
+      },
     });
   } catch (error) {
     console.error("Google authentication error:", error.message);
@@ -122,20 +109,14 @@ router.post("/google", async (req, res) => {
   }
 });
 
-// Check logged-in user
-router.get("/me", async (req, res) => {
+// Check logged-in user using JWT
+router.get("/me", authenticateToken, async (req, res) => {
   try {
-    if (!req.session.userId) {
-      return res.status(401).json({
-        message: "Not authenticated",
-      });
-    }
-
     const result = await pool.query(
       `SELECT id, name, email, picture, created_at
        FROM users
        WHERE id = $1`,
-      [req.session.userId]
+      [req.user.id]
     );
 
     if (result.rows.length === 0) {
@@ -156,34 +137,12 @@ router.get("/me", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Session check error:", error.message);
+    console.error("User verification error:", error.message);
 
     return res.status(500).json({
-      message: "Could not verify session",
+      message: "Could not verify user",
     });
   }
-});
-
-// Logout
-router.post("/logout", (req, res) => {
-  req.session.destroy((error) => {
-    if (error) {
-      return res.status(500).json({
-        message: "Logout failed",
-      });
-    }
-
-    res.clearCookie("eventtracker.sid", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      path: "/",
-    });
-
-    return res.status(200).json({
-      message: "Logged out successfully",
-    });
-  });
 });
 
 module.exports = router;

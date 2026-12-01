@@ -1,63 +1,69 @@
+
 import { useEffect, useState } from 'react'
 import { AuthContext } from './context'
+
+const API_BASE_URL = import.meta.env.VITE_API_URL
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Check the existing login session when the app opens
+  // Check the stored JWT when the app opens.
   useEffect(() => {
-    let cancelled = false
+    async function checkAuth() {
+      const token = localStorage.getItem('token')
 
-    fetch(`${import.meta.env.VITE_API_URL}/auth/me`, {
-      credentials: 'include',
-    })
-      .then(async (response) => {
-        if (response.status === 401) {
-          return null
-        }
+      if (!token) {
+        setLoading(false)
+        return
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
 
         const data = await response.json()
 
         if (!response.ok) {
-          throw new Error(data.message || 'Could not fetch user.')
-        }
-
-        return data.user
-      })
-      .then((userData) => {
-        if (!cancelled) {
-          setUser(userData)
-        }
-      })
-      .catch((error) => {
-        console.error('Authentication check failed:', error)
-
-        if (!cancelled) {
+          localStorage.removeItem('token')
           setUser(null)
+          return
         }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      })
 
-    return () => {
-      cancelled = true
+        setUser(data.user)
+      } catch (error) {
+        console.error('Authentication check failed:', error)
+        setUser(null)
+      } finally {
+        setLoading(false)
+      }
     }
+
+    checkAuth()
   }, [])
 
-  // Refresh user details after login
+  // Refresh user details after login.
   async function refreshUser() {
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/auth/me`,
-      { credentials: 'include' }
-    )
+    const token = localStorage.getItem('token')
+
+    if (!token) {
+      setUser(null)
+      throw new Error('Please log in again.')
+    }
+
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
 
     const data = await response.json()
 
     if (!response.ok) {
+      localStorage.removeItem('token')
       setUser(null)
       throw new Error(data.message || 'Could not fetch user.')
     }
@@ -66,22 +72,9 @@ export function AuthProvider({ children }) {
     return data.user
   }
 
-  // Logout
-  async function logout() {
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL}/auth/logout`,
-      {
-        method: 'POST',
-        credentials: 'include',
-      }
-    )
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      throw new Error(data.message || 'Logout failed.')
-    }
-
+  // Logout.
+  function logout() {
+    localStorage.removeItem('token')
     setUser(null)
   }
 
