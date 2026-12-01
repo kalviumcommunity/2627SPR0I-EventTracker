@@ -3,7 +3,7 @@ require("dotenv").config();
 // Validate required environment variables before startup
 const requiredEnvVars = [
   "DATABASE_URL",
-  "SESSION_SECRET",
+  "JWT_SECRET",
   "CLIENT_URL",
   "GOOGLE_CLIENT_ID",
 ];
@@ -25,11 +25,8 @@ if (missingEnvVars.length > 0) {
 
 const express = require("express");
 const cors = require("cors");
-const session = require("express-session");
-const PgSession = require("connect-pg-simple")(session);
 
 const {
-  pool,
   connectDB,
   probeDatabase,
   logDatabaseFailure,
@@ -46,36 +43,14 @@ app.set("trust proxy", 1);
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
-    credentials: true,
+    allowedHeaders: ["Content-Type", "Authorization"],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   })
 );
 
 app.use(express.json());
 
-// Session configuration
-app.use(
-  session({
-    name: "eventtracker.sid",
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-
-    store: new PgSession({
-      pool,
-      tableName: "session",
-      createTableIfMissing: true,
-    }),
-
-    cookie: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    },
-  })
-);
-
-// Authentication routes
+// Routes
 app.use("/auth", authRoutes);
 app.use("/boards", boardRoutes);
 app.use("/duties", dutyRoutes);

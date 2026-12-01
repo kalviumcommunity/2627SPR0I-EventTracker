@@ -27,7 +27,6 @@ function Login() {
           headers: {
             'Content-Type': 'application/json',
           },
-          credentials: 'include',
           body: JSON.stringify({
             credential: response.credential,
           }),
@@ -39,6 +38,11 @@ function Login() {
       if (!result.ok) {
         throw new Error(data.message || 'Login failed.')
       }
+      if (!data.token) {
+  throw new Error('Authentication token was not received.')
+}
+
+localStorage.setItem('token', data.token)
 
       const user = await refreshUser()
       navigate(`/dashboard/${user.id}`)

@@ -1,5 +1,6 @@
 const express = require("express");
 const { pool } = require("../config/db");
+const authenticateToken = require("../middleware/auth");
 
 const {
   isValidUUID,
@@ -7,7 +8,7 @@ const {
 } = require("../utils/dutyValidation");
 
 const router = express.Router();
-
+router.use(authenticateToken);
 async function findMembership(boardId, userId) {
   const result = await pool.query(
     `SELECT
@@ -108,7 +109,7 @@ async function getDutyDetails(dutyId) {
 // List duties for a board. Any current board member may view them.
 router.get("/boards/:boardId", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to view duties.",
       });
@@ -120,7 +121,7 @@ router.get("/boards/:boardId", async (req, res) => {
       return res.status(400).json({ message: "Invalid board ID." });
     }
 
-    const access = await findMembership(boardId, req.session.userId);
+    const access = await findMembership(boardId, req.user.id);
 
     if (access.error) {
       return res
@@ -145,7 +146,7 @@ router.get("/boards/:boardId", async (req, res) => {
 
     return res.status(200).json({
       duties: result.rows.map((duty) =>
-        serializeDuty(duty, access.membership.role, req.session.userId)
+        serializeDuty(duty, access.membership.role, req.user.id)
       ),
     });
   } catch (error) {
@@ -160,7 +161,7 @@ router.get("/boards/:boardId", async (req, res) => {
 // Create a duty. Only the board organiser can create one.
 router.post("/boards/:boardId", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to create a duty.",
       });
@@ -172,7 +173,7 @@ router.post("/boards/:boardId", async (req, res) => {
       return res.status(400).json({ message: "Invalid board ID." });
     }
 
-    const access = await findMembership(boardId, req.session.userId);
+    const access = await findMembership(boardId, req.user.id);
 
     if (access.error) {
       return res
@@ -219,7 +220,7 @@ router.post("/boards/:boardId", async (req, res) => {
       [
         boardId,
         assignedVolunteerId,
-        req.session.userId,
+        req.user.id,
         fields.title,
         fields.description,
         fields.dueDate,
@@ -235,7 +236,7 @@ router.post("/boards/:boardId", async (req, res) => {
       duty: serializeDuty(
         duty,
         access.membership.role,
-        req.session.userId
+        req.user.id
       ),
     });
   } catch (error) {
@@ -250,7 +251,7 @@ router.post("/boards/:boardId", async (req, res) => {
 // Fetch one duty. Only members of its board may view it.
 router.get("/:dutyId", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to view this duty.",
       });
@@ -270,7 +271,7 @@ router.get("/:dutyId", async (req, res) => {
 
     const access = await findMembership(
       duty.board_id,
-      req.session.userId
+      req.user.id
     );
 
     if (access.error) {
@@ -283,7 +284,7 @@ router.get("/:dutyId", async (req, res) => {
       duty: serializeDuty(
         duty,
         access.membership.role,
-        req.session.userId
+        req.user.id
       ),
     });
   } catch (error) {
@@ -299,7 +300,7 @@ router.get("/:dutyId", async (req, res) => {
 // Volunteers may edit only their assigned duty's description and status.
 router.put("/:dutyId", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to update this duty.",
       });
@@ -319,7 +320,7 @@ router.put("/:dutyId", async (req, res) => {
 
     const access = await findMembership(
       duty.board_id,
-      req.session.userId
+      req.user.id
     );
 
     if (access.error) {
@@ -332,7 +333,7 @@ router.put("/:dutyId", async (req, res) => {
 
     const isAssignedVolunteer =
       access.membership.role === "volunteer" &&
-      duty.assigned_volunteer_id === req.session.userId;
+      duty.assigned_volunteer_id === req.user.id;
 
     if (!isOrganiser && !isAssignedVolunteer) {
       return res.status(403).json({
@@ -429,7 +430,7 @@ router.put("/:dutyId", async (req, res) => {
       duty: serializeDuty(
         updatedDuty,
         access.membership.role,
-        req.session.userId
+        req.user.id
       ),
     });
   } catch (error) {
@@ -444,7 +445,7 @@ router.put("/:dutyId", async (req, res) => {
 // Delete a duty. Only the board organiser can delete it.
 router.delete("/:dutyId", async (req, res) => {
   try {
-    if (!req.session.userId) {
+    if (!req.user.id) {
       return res.status(401).json({
         message: "Please log in to delete this duty.",
       });
@@ -464,7 +465,7 @@ router.delete("/:dutyId", async (req, res) => {
 
     const access = await findMembership(
       duty.board_id,
-      req.session.userId
+      req.user.id
     );
 
     if (access.error) {
