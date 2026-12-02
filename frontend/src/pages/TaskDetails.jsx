@@ -85,9 +85,6 @@ function TaskDetails() {
   useEffect(() => {
     let active = true
 
-    setLoading(true)
-    setUpdatesLoading(true)
-
     api.get(`/duties/${taskId}`)
       .then(async ({ duty: data }) => {
         if (!active) return
