@@ -8,10 +8,15 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   frontend:
     name: Frontend Build and Lint
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     defaults:
       run:
@@ -40,6 +45,8 @@ jobs:
   backend:
     name: Backend Tests and Docker Build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     defaults:
       run:
