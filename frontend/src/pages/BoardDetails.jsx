@@ -1,12 +1,64 @@
-import { ArrowLeft, CalendarDays, Copy, MapPin, Plus, Users } from 'lucide-react'
+
+import {
+  ArrowLeft,
+  CalendarDays,
+  Copy,
+  MapPin,
+  Plus,
+  Users,
+  Search,
+  CheckCircle2,
+  Clock3,
+  AlertCircle,
+  ClipboardList,
+  X,
+  UserRound,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import TaskCard from '../components/TaskCard'
 import { api } from '../services/api'
 
+const FILTERS = ['All', 'Pending', 'In Progress', 'Completed', 'Overdue']
+
+function dateKey(value) {
+  if (!value) return ''
+  return String(value).slice(0, 10)
+}
+
+function todayKey() {
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function isOverdue(duty) {
+  return duty.status !== 'Completed' &&
+    Boolean(duty.dueDate) &&
+    dateKey(duty.dueDate) < todayKey()
+}
+
+function formatDate(value) {
+  if (!value) return 'Not specified'
+
+  const key = dateKey(value)
+  const date = new Date(`${key}T12:00:00`)
+
+  if (Number.isNaN(date.getTime())) return 'Not specified'
+
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
 function BoardDetails() {
   const { boardId } = useParams()
   const location = useLocation()
+
   const [board, setBoard] = useState(null)
   const [duties, setDuties] = useState([])
   const [loading, setLoading] = useState(true)
@@ -14,6 +66,9 @@ function BoardDetails() {
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState(location.state?.notice || '')
   const [copied, setCopied] = useState(false)
+  const [search, setSearch] = useState('')
+  const [activeFilter, setActiveFilter] = useState('All')
+  const [selectedDuty, setSelectedDuty] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -22,25 +77,52 @@ function BoardDetails() {
       try {
         setLoading(true)
         setError('')
+
         const [boardResponse, dutiesResponse] = await Promise.all([
           api.get(`/boards/${boardId}`),
           api.get(`/duties/boards/${boardId}`),
         ])
+
         if (active) {
-          setBoard({ ...boardResponse.board, currentUserRole: boardResponse.currentUserRole })
+          setBoard({
+            ...boardResponse.board,
+            currentUserRole: boardResponse.currentUserRole,
+          })
           setDuties(dutiesResponse.duties)
         }
       } catch (fetchError) {
         console.error('Unable to fetch board details:', fetchError)
-        if (active) setError(fetchError.message || 'Unable to load this event board.')
+        if (active) {
+          setError(fetchError.message || 'Unable to load this event board.')
+        }
       } finally {
         if (active) setLoading(false)
       }
     }
 
     fetchBoard()
-    return () => { active = false }
+
+    return () => {
+      active = false
+    }
   }, [boardId])
+
+  // Close the duty modal when the user presses Escape.
+  useEffect(() => {
+    if (!selectedDuty) return
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setSelectedDuty(null)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [selectedDuty])
 
   async function copyCode() {
     if (!board?.inviteCode) return
@@ -60,7 +142,15 @@ function BoardDetails() {
     try {
       setActionError('')
       await api.delete(`/duties/${dutyId}`)
-      setDuties((current) => current.filter((duty) => duty.id !== dutyId))
+
+      setDuties((current) =>
+        current.filter((duty) => duty.id !== dutyId)
+      )
+
+      setSelectedDuty((current) =>
+        current?.id === dutyId ? null : current
+      )
+
       setNotice('Duty deleted successfully.')
     } catch (deleteError) {
       setActionError(deleteError.message || 'Could not delete this duty.')
@@ -68,7 +158,11 @@ function BoardDetails() {
   }
 
   if (loading) {
-    return <main className="app-page"><p className="empty-note">Loading your event board...</p></main>
+    return (
+      <main className="app-page">
+        <p className="empty-note">Loading your event board...</p>
+      </main>
+    )
   }
 
   if (error || !board) {
@@ -76,36 +170,110 @@ function BoardDetails() {
       <main className="app-page not-found">
         <span className="eyebrow">UNABLE TO OPEN BOARD</span>
         <h1>{error || 'Looks like this event went missing.'}</h1>
-        <Link className="button button-primary" to="/dashboard">Back to events</Link>
+        <Link className="button button-primary" to="/dashboard">
+          Back to events
+        </Link>
       </main>
     )
   }
 
-  const volunteerCount = board.members.filter((member) => member.role === 'volunteer').length
+  const members = Array.isArray(board.members) ? board.members : []
+  const volunteerCount = members.filter(
+    (member) => member.role === 'volunteer'
+  ).length
+
+  const total = duties.length
+  const completed = duties.filter(
+    (duty) => duty.status === 'Completed'
+  ).length
+  const inProgress = duties.filter(
+    (duty) => duty.status === 'In Progress'
+  ).length
+  const overdue = duties.filter(isOverdue).length
+  const pending = duties.filter(
+    (duty) => duty.status === 'Pending'
+  ).length
+
+  const completion = total > 0
+    ? Math.round((completed / total) * 100)
+    : 0
+
   const formattedDate = board.date
-    ? new Date(board.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(board.date).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
     : 'Date to be announced'
+
+  const filteredDuties = duties.filter((duty) => {
+    const query = search.toLowerCase().trim()
+
+    const matchesSearch = !query || [
+      duty.title,
+      duty.description,
+      duty.assignedVolunteer?.name,
+    ].some((value) => value?.toLowerCase().includes(query))
+
+    const matchesFilter =
+      activeFilter === 'All' ||
+      (activeFilter === 'Overdue'
+        ? isOverdue(duty)
+        : duty.status === activeFilter)
+
+    return matchesSearch && matchesFilter
+  })
+
+  const filterCounts = {
+    All: total,
+    Pending: pending,
+    'In Progress': inProgress,
+    Completed: completed,
+    Overdue: overdue,
+  }
 
   return (
     <main className="app-page board-details-page">
-      <Link className="back-link" to="/dashboard"><ArrowLeft size={16} /> All events</Link>
+      <Link className="back-link" to="/dashboard">
+        <ArrowLeft size={16} /> All events
+      </Link>
 
-      {notice && <p className="success-note" role="status">{notice}</p>}
+      {notice && (
+        <p className="success-note" role="status">
+          {notice}
+        </p>
+      )}
 
+      {/* Event header */}
       <section className="board-overview">
-        <div className="board-hero-mark board-hero-mark-lime"><CalendarDays size={34} /></div>
+        <div className="board-hero-mark board-hero-mark-lime">
+          <CalendarDays size={34} />
+        </div>
+
         <div className="board-overview-copy">
           <span className="eyebrow">EVENT DUTY BOARD</span>
           <h1>{board.name}</h1>
+
           <div className="board-meta">
-            <span><CalendarDays size={15} /> {formattedDate}</span>
-            <span><MapPin size={15} /> {board.location || 'Location to be announced'}</span>
-            <span><Users size={15} /> {volunteerCount} volunteers</span>
+            <span>
+              <CalendarDays size={15} /> {formattedDate}
+            </span>
+            <span>
+              <MapPin size={15} />
+              {board.location || 'Location to be announced'}
+            </span>
+            <span>
+              <Users size={15} /> {volunteerCount} volunteers
+            </span>
           </div>
         </div>
 
         {board.inviteCode && (
-          <button className="invite-code" type="button" onClick={copyCode}>
+          <button
+            className="invite-code"
+            type="button"
+            onClick={copyCode}
+          >
             <span>INVITE CODE</span>
             <strong>{copied ? 'COPIED!' : board.inviteCode}</strong>
             <Copy size={15} aria-hidden="true" />
@@ -113,41 +281,257 @@ function BoardDetails() {
         )}
       </section>
 
+      {/* Event statistics */}
+      <section className="board-stats-section">
+        <div className="board-stats-heading">
+          <div>
+            <span className="eyebrow">THE BIG PICTURE</span>
+            <h2>Event progress</h2>
+          </div>
+          <span className="board-completion-number">
+            {completion}% complete
+          </span>
+        </div>
+
+        <div className="board-completion-track">
+          <span style={{ width: `${completion}%` }} />
+        </div>
+
+        <p className="board-progress-caption">
+          {completed} of {total} duties completed
+        </p>
+
+        <div className="board-stats-grid">
+          <article className="board-stat-card">
+            <div className="board-stat-icon stat-icon-total">
+              <ClipboardList size={20} />
+            </div>
+            <span>Total duties</span>
+            <strong>{total}</strong>
+          </article>
+
+          <article className="board-stat-card">
+            <div className="board-stat-icon stat-icon-progress">
+              <Clock3 size={20} />
+            </div>
+            <span>In progress</span>
+            <strong>{inProgress}</strong>
+          </article>
+
+          <article className="board-stat-card">
+            <div className="board-stat-icon stat-icon-completed">
+              <CheckCircle2 size={20} />
+            </div>
+            <span>Completed</span>
+            <strong>{completed}</strong>
+          </article>
+
+          <article className="board-stat-card">
+            <div className="board-stat-icon stat-icon-overdue">
+              <AlertCircle size={20} />
+            </div>
+            <span>Overdue</span>
+            <strong>{overdue}</strong>
+          </article>
+        </div>
+      </section>
+
+      {/* Duties */}
       <section className="task-panel">
-        <div className="section-heading">
+        <div className="section-heading duty-section-heading">
           <div>
             <span className="eyebrow">EVERY LITTLE THING COUNTS</span>
-            <h2>Event duties <span className="count-badge">{duties.length}</span></h2>
+            <h2>
+              Event duties
+              <span className="count-badge">{total}</span>
+            </h2>
+            <p>All the little things that make your event happen.</p>
           </div>
+
           {board.currentUserRole === 'organiser' && (
-            <Link className="button button-primary" to={`/boards/${boardId}/duties/new`}>
+            <Link
+              className="button button-primary"
+              to={`/boards/${boardId}/duties/new`}
+            >
               <Plus size={18} /> Add a duty
             </Link>
           )}
         </div>
 
-        {actionError && <p className="form-error" role="alert">{actionError}</p>}
+        {actionError && (
+          <p className="form-error" role="alert">{actionError}</p>
+        )}
 
-        {duties.length > 0 && (
-          <div className="task-table">
-            <div className="task-table-head">
-              <span>DUTY</span>
-              <span>ASSIGNED TO</span>
-              <span>DUE DATE</span>
-              <span>STATUS</span>
-              <span>PRIORITY</span>
-              <span>ACTIONS</span>
+        {/* Search and filters */}
+        {total > 0 && (
+          <>
+            <div className="duty-search">
+              <Search size={18} />
+              <input
+                type="search"
+                placeholder="Search duties or volunteers..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                aria-label="Search duties"
+              />
             </div>
-            {duties.map((duty) => <TaskCard task={duty} key={duty.id} onDelete={deleteDuty} />)}
+
+            <div className="duty-filters" aria-label="Filter duties">
+              {FILTERS.map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={`duty-filter ${activeFilter === filter ? 'active' : ''}`}
+                  onClick={() => setActiveFilter(filter)}
+                  aria-pressed={activeFilter === filter}
+                >
+                  {filter}
+                  <span>{filterCounts[filter]}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Duty cards */}
+        {filteredDuties.length > 0 ? (
+          <div className="duty-card-grid">
+            {filteredDuties.map((duty) => (
+              <TaskCard
+                task={duty}
+                key={duty.id}
+                onDelete={deleteDuty}
+                onView={setSelectedDuty}
+              />
+            ))}
+          </div>
+        ) : total === 0 ? (
+          <div className="duty-empty-state">
+            <div><ClipboardList size={30} /></div>
+            <h3>No duties yet</h3>
+            <p>
+              {board.currentUserRole === 'organiser'
+                ? 'Add your first duty and get your crew moving.'
+                : 'The organiser has not added any duties yet.'}
+            </p>
+          </div>
+        ) : (
+          <div className="duty-empty-state">
+            <div><Search size={28} /></div>
+            <h3>No duties found</h3>
+            <p>Try changing your search or selecting another filter.</p>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setActiveFilter('All')
+              }}
+            >
+              Clear filters
+            </button>
           </div>
         )}
-
-        {duties.length === 0 && (
-          <p className="empty-note">
-            No duties yet. {board.currentUserRole === 'organiser' ? 'Add the first one and get your crew moving.' : 'The organiser has not added any duties yet.'}
-          </p>
-        )}
       </section>
+
+      {/* Read-only duty details modal */}
+      {selectedDuty && (
+        <div
+          className="duty-modal-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedDuty(null)
+            }
+          }}
+        >
+          <section
+            className="duty-details-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="duty-modal-title"
+          >
+            <div className="duty-modal-header">
+              <div>
+                <span className="eyebrow">DUTY DETAILS</span>
+                <h2 id="duty-modal-title">{selectedDuty.title}</h2>
+              </div>
+
+              <button
+                className="duty-modal-close"
+                type="button"
+                onClick={() => setSelectedDuty(null)}
+                aria-label="Close duty details"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <div className="duty-modal-badges">
+              <span className={`status-pill status-${selectedDuty.status.toLowerCase().replace(' ', '-')}`}>
+                {selectedDuty.status}
+              </span>
+
+              <span className={`priority-pill priority-${(selectedDuty.priority || 'medium').toLowerCase()}`}>
+                {selectedDuty.priority || 'Medium'} priority
+              </span>
+
+              {isOverdue(selectedDuty) && (
+                <span className="overdue-pill">
+                  <AlertCircle size={13} /> Overdue
+                </span>
+              )}
+            </div>
+
+            <div className="duty-modal-section">
+              <h3>Description</h3>
+              <p>
+                {selectedDuty.description || 'No description provided.'}
+              </p>
+            </div>
+
+            <div className="duty-modal-info-grid">
+              <div className="duty-modal-info">
+                <span><UserRound size={16} /> ASSIGNED VOLUNTEER</span>
+                <strong>
+                  {selectedDuty.assignedVolunteer?.name || 'Unassigned'}
+                </strong>
+                {selectedDuty.assignedVolunteer?.email && (
+                  <small>{selectedDuty.assignedVolunteer.email}</small>
+                )}
+              </div>
+
+              <div className="duty-modal-info">
+                <span><CalendarDays size={16} /> DUE DATE</span>
+                <strong>{formatDate(selectedDuty.dueDate)}</strong>
+              </div>
+
+              <div className="duty-modal-info">
+                <span><Clock3 size={16} /> CREATED ON</span>
+                <strong>{formatDate(selectedDuty.createdAt)}</strong>
+              </div>
+            </div>
+
+            <div className="duty-modal-actions">
+              {selectedDuty.canEdit && (
+                <Link
+                  className="button button-primary"
+                  to={`/tasks/${selectedDuty.id}?edit=1`}
+                >
+                  Edit duty
+                </Link>
+              )}
+
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => setSelectedDuty(null)}
+              >
+                Close
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   )
 }
