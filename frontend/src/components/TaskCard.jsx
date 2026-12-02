@@ -1,35 +1,109 @@
-import { ArrowUpRight, Clock3, Pencil, Trash2 } from 'lucide-react'
+
+import {
+  Clock3,
+  Eye,
+  Pencil,
+  Trash2,
+  UserRound,
+  AlertCircle,
+} from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-function TaskCard({ task, onDelete }) {
-  const dueDate = new Date(`${String(task.dueDate).slice(0, 10)}T12:00:00`).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
+function TaskCard({ task, onDelete, onView }) {
+  const dueDateKey = String(task.dueDate || '').slice(0, 10)
+
+  const dueDate = dueDateKey
+    ? new Date(`${dueDateKey}T12:00:00`).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : 'No due date'
+
+  const now = new Date()
+  const todayKey = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-')
+
+  const overdue =
+    task.status !== 'Completed' &&
+    dueDateKey &&
+    dueDateKey < todayKey
+
+  const statusClass = task.status.toLowerCase().replace(' ', '-')
+  const priorityClass = task.priority.toLowerCase()
 
   return (
-    <article className="task-row">
-      <Link className="task-title" to={`/tasks/${task.id}`}>
-        <span>{task.title}</span>
-        <ArrowUpRight size={15} aria-hidden="true" />
-      </Link>
-      <span className="task-assignee">{task.assignedVolunteer?.name || 'Volunteer'}</span>
-      <span className="task-due"><Clock3 size={14} /> {dueDate}</span>
-      <span className={`status-pill status-${task.status.toLowerCase().replace(' ', '-')}`}>{task.status}</span>
-      <span className={`priority-pill priority-${task.priority.toLowerCase()}`}>{task.priority}</span>
-      <div className="task-row-actions">
-        {task.canEdit && (
-          <Link className="task-action-link" to={`/tasks/${task.id}?edit=1`}>
-            <Pencil size={14} /> Edit
-          </Link>
-        )}
-        {task.canDelete && (
-          <button className="task-action-delete" type="button" onClick={() => onDelete?.(task.id)}>
-            <Trash2 size={14} /> Delete
-          </button>
-        )}
+    <article className="duty-card">
+      <div className="duty-card-content">
+        <div className="duty-card-top">
+          <span className={`status-pill status-${statusClass}`}>
+            {task.status}
+          </span>
+
+          {overdue ? (
+            <span className="overdue-pill">
+              <AlertCircle size={13} /> Overdue
+            </span>
+          ) : (
+            <span className={`priority-pill priority-${priorityClass}`}>
+              {task.priority}
+            </span>
+          )}
+        </div>
+
+        <h3>{task.title}</h3>
+
+        <p className="duty-card-description">
+          {task.description || 'No description provided.'}
+        </p>
+
+        <div className="duty-card-meta">
+          <span>
+            <UserRound size={15} />
+            {task.assignedVolunteer?.name || 'Unassigned'}
+          </span>
+
+          <span className={overdue ? 'duty-overdue-date' : ''}>
+            <Clock3 size={15} />
+            {dueDate}
+          </span>
+        </div>
+
+        <button
+          className="duty-card-view"
+          type="button"
+          onClick={() => onView?.(task)}
+          aria-label={`View details for ${task.title}`}
+        >
+          View details <Eye size={15} />
+        </button>
       </div>
+
+      {(task.canEdit || task.canDelete) && (
+        <div className="duty-card-actions">
+          {task.canEdit && (
+            <Link
+              className="task-action-link"
+              to={`/tasks/${task.id}?edit=1`}
+            >
+              <Pencil size={14} /> Edit
+            </Link>
+          )}
+
+          {task.canDelete && (
+            <button
+              className="task-action-delete"
+              type="button"
+              onClick={() => onDelete?.(task.id)}
+            >
+              <Trash2 size={14} /> Delete
+            </button>
+          )}
+        </div>
+      )}
     </article>
   )
 }

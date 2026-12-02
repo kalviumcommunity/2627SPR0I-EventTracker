@@ -1,3 +1,4 @@
+
 const express = require("express");
 const { pool } = require("../config/db");
 const authenticateToken = require("../middleware/auth");
@@ -8,7 +9,11 @@ const {
 } = require("../utils/dutyValidation");
 
 const router = express.Router();
+
 router.use(authenticateToken);
+
+const VALID_STATUSES = ["Pending", "In Progress", "Completed"];
+
 async function findMembership(boardId, userId) {
   const result = await pool.query(
     `SELECT
@@ -88,6 +93,19 @@ function serializeDuty(duty, currentUserRole, currentUserId) {
   };
 }
 
+function serializeUpdate(update) {
+  return {
+    id: update.id,
+    dutyId: update.duty_id,
+    userId: update.user_id,
+    userName: update.user_name,
+    userPicture: update.user_picture,
+    status: update.status,
+    comment: update.comment,
+    createdAt: update.created_at,
+  };
+}
+
 async function getDutyDetails(dutyId) {
   const result = await pool.query(
     `SELECT
@@ -159,7 +177,10 @@ router.get("/boards/:boardId", async (req, res) => {
 });
 
 // Create a duty. Only the board organiser can create one.
+// Its initial status is also recorded in the progress history.
 router.post("/boards/:boardId", async (req, res) => {
+  const client = await pool.connect();
+
   try {
     if (!req.user.id) {
       return res.status(401).json({
@@ -204,7 +225,9 @@ router.post("/boards/:boardId", async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    await client.query("BEGIN");
+
+    const result = await client.query(
       `INSERT INTO duties (
          board_id,
          assigned_volunteer_id,
@@ -216,7 +239,7 @@ router.post("/boards/:boardId", async (req, res) => {
          priority
        )
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING id`,
+       RETURNING id, status`,
       [
         boardId,
         assignedVolunteerId,
@@ -229,7 +252,27 @@ router.post("/boards/:boardId", async (req, res) => {
       ]
     );
 
-    const duty = await getDutyDetails(result.rows[0].id);
+    const newDuty = result.rows[0];
+
+    await client.query(
+      `INSERT INTO duty_updates (
+         duty_id,
+         user_id,
+         status,
+         comment
+       )
+       VALUES ($1, $2, $3, $4)`,
+      [
+        newDuty.id,
+        req.user.id,
+        newDuty.status,
+        `Duty created and assigned. Initial status: ${newDuty.status}.`,
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    const duty = await getDutyDetails(newDuty.id);
 
     return res.status(201).json({
       message: "Duty created successfully.",
@@ -240,11 +283,14 @@ router.post("/boards/:boardId", async (req, res) => {
       ),
     });
   } catch (error) {
+    await client.query("ROLLBACK");
     console.error("Create duty error:", error);
 
     return res.status(500).json({
       message: "Could not create duty.",
     });
+  } finally {
+    client.release();
   }
 });
 
@@ -296,9 +342,202 @@ router.get("/:dutyId", async (req, res) => {
   }
 });
 
+// Fetch progress history for a duty.
+// Any member of the duty's board may view it.
+router.get("/:dutyId/updates", async (req, res) => {
+  try {
+    if (!req.user.id) {
+      return res.status(401).json({
+        message: "Please log in to view progress history.",
+      });
+    }
+
+    const { dutyId } = req.params;
+
+    if (!isValidUUID(dutyId)) {
+      return res.status(400).json({ message: "Invalid duty ID." });
+    }
+
+    const duty = await getDutyDetails(dutyId);
+
+    if (!duty) {
+      return res.status(404).json({ message: "Duty not found." });
+    }
+
+    const access = await findMembership(
+      duty.board_id,
+      req.user.id
+    );
+
+    if (access.error) {
+      return res
+        .status(access.error.status)
+        .json({ message: access.error.message });
+    }
+
+    const result = await pool.query(
+      `SELECT
+         du.id,
+         du.duty_id,
+         du.user_id,
+         du.status,
+         du.comment,
+         du.created_at,
+         u.name AS user_name,
+         u.picture AS user_picture
+       FROM duty_updates du
+       JOIN users u ON u.id = du.user_id
+       WHERE du.duty_id = $1
+       ORDER BY du.created_at DESC`,
+      [dutyId]
+    );
+
+    return res.status(200).json({
+      updates: result.rows.map(serializeUpdate),
+    });
+  } catch (error) {
+    console.error("Fetch duty updates error:", error);
+
+    return res.status(500).json({
+      message: "Could not fetch progress history.",
+    });
+  }
+});
+
+// Post a progress update.
+// Organisers may post updates for any duty on their board.
+// Volunteers may post updates only for duties assigned to them.
+// The duty status and history entry are saved together.
+router.post("/:dutyId/updates", async (req, res) => {
+  const client = await pool.connect();
+
+  try {
+    if (!req.user.id) {
+      return res.status(401).json({
+        message: "Please log in to post a progress update.",
+      });
+    }
+
+    const { dutyId } = req.params;
+
+    if (!isValidUUID(dutyId)) {
+      return res.status(400).json({ message: "Invalid duty ID." });
+    }
+
+    const duty = await getDutyDetails(dutyId);
+
+    if (!duty) {
+      return res.status(404).json({ message: "Duty not found." });
+    }
+
+    const access = await findMembership(
+      duty.board_id,
+      req.user.id
+    );
+
+    if (access.error) {
+      return res
+        .status(access.error.status)
+        .json({ message: access.error.message });
+    }
+
+    const isOrganiser = access.membership.role === "organiser";
+    const isAssignedVolunteer =
+      access.membership.role === "volunteer" &&
+      duty.assigned_volunteer_id === req.user.id;
+
+    if (!isOrganiser && !isAssignedVolunteer) {
+      return res.status(403).json({
+        message: "You cannot post updates for this duty.",
+      });
+    }
+
+    const { status, comment } = req.body || {};
+
+    if (!VALID_STATUSES.includes(status)) {
+      return res.status(400).json({
+        message: "Choose a valid duty status.",
+      });
+    }
+
+    if (
+      typeof comment !== "string" ||
+      !comment.trim() ||
+      comment.trim().length > 2000
+    ) {
+      return res.status(400).json({
+        message: "A progress comment is required (maximum 2000 characters).",
+      });
+    }
+
+    await client.query("BEGIN");
+
+    await client.query(
+      `UPDATE duties
+       SET status = $1, updated_at = NOW()
+       WHERE id = $2`,
+      [status, dutyId]
+    );
+
+    const result = await client.query(
+      `INSERT INTO duty_updates (
+         duty_id,
+         user_id,
+         status,
+         comment
+       )
+       VALUES ($1, $2, $3, $4)
+       RETURNING
+         id,
+         duty_id,
+         user_id,
+         status,
+         comment,
+         created_at`,
+      [dutyId, req.user.id, status, comment.trim()]
+    );
+
+    await client.query("COMMIT");
+
+    const userResult = await pool.query(
+      "SELECT name, picture FROM users WHERE id = $1",
+      [req.user.id]
+    );
+
+    const update = {
+      ...result.rows[0],
+      user_name: userResult.rows[0]?.name || "Unknown user",
+      user_picture: userResult.rows[0]?.picture || "",
+    };
+
+    const updatedDuty = await getDutyDetails(dutyId);
+
+    return res.status(201).json({
+      message: "Progress update posted successfully.",
+      update: serializeUpdate(update),
+      duty: serializeDuty(
+        updatedDuty,
+        access.membership.role,
+        req.user.id
+      ),
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Post duty update error:", error);
+
+    return res.status(500).json({
+      message: "Could not post progress update.",
+    });
+  } finally {
+    client.release();
+  }
+});
 // Organisers may edit any board duty.
 // Volunteers may edit only their assigned duty's description and status.
+// Any status change is automatically added to the progress history.
 router.put("/:dutyId", async (req, res) => {
+  const client = await pool.connect();
+
   try {
     if (!req.user.id) {
       return res.status(401).json({
@@ -398,6 +637,12 @@ router.put("/:dutyId", async (req, res) => {
       ]);
     }
 
+    if (updateEntries.length === 0) {
+      return res.status(400).json({
+        message: "No valid duty fields were provided.",
+      });
+    }
+
     const setClauses = [];
     const values = [];
 
@@ -414,14 +659,46 @@ router.put("/:dutyId", async (req, res) => {
       setClauses.push(`${column} = $${values.length}`);
     }
 
+    if (setClauses.length === 0) {
+      return res.status(400).json({
+        message: "No valid duty fields were provided.",
+      });
+    }
+
+    const nextStatus = updates.status || duty.status;
+    const statusChanged = nextStatus !== duty.status;
+
     values.push(dutyId);
 
-    await pool.query(
+    await client.query("BEGIN");
+
+    await client.query(
       `UPDATE duties
-       SET ${setClauses.join(", ")}, updated_at = NOW()
+       SET ${setClauses.join(", ")},
+           updated_at = NOW()
        WHERE id = $${values.length}`,
       values
     );
+
+    if (statusChanged) {
+      await client.query(
+        `INSERT INTO duty_updates (
+           duty_id,
+           user_id,
+           status,
+           comment
+         )
+         VALUES ($1, $2, $3, $4)`,
+        [
+          dutyId,
+          req.user.id,
+          nextStatus,
+          `Status changed from ${duty.status} to ${nextStatus}.`,
+        ]
+      );
+    }
+
+    await client.query("COMMIT");
 
     const updatedDuty = await getDutyDetails(dutyId);
 
@@ -434,15 +711,19 @@ router.put("/:dutyId", async (req, res) => {
       ),
     });
   } catch (error) {
+    await client.query("ROLLBACK");
     console.error("Update duty error:", error);
 
     return res.status(500).json({
-      message: "Could not update duty.",
+      message: "Could not update this duty.",
     });
+  } finally {
+    client.release();
   }
 });
 
 // Delete a duty. Only the board organiser can delete it.
+// Its progress history is deleted automatically by ON DELETE CASCADE.
 router.delete("/:dutyId", async (req, res) => {
   try {
     if (!req.user.id) {
@@ -489,7 +770,7 @@ router.delete("/:dutyId", async (req, res) => {
     console.error("Delete duty error:", error);
 
     return res.status(500).json({
-      message: "Could not delete duty.",
+      message: "Could not delete this duty.",
     });
   }
 });

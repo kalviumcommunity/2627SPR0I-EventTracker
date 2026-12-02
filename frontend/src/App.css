@@ -1694,3 +1694,969 @@
     flex-direction: column;
   }
 }
+
+
+/* =========================================
+   RALLY - EVENT BOARD REDESIGN
+========================================= */
+
+.board-stats-section {
+  margin-top: 38px;
+  padding: 25px;
+  border: 1px solid #deddd7;
+  border-radius: 4px 16px 4px 16px;
+  background: rgba(255, 253, 250, 0.9);
+}
+
+.board-stats-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.board-stats-heading h2 {
+  margin: 5px 0 0;
+  font-size: 23px;
+  font-weight: 850;
+  letter-spacing: -0.8px;
+}
+
+.board-completion-number {
+  color: #526c1c;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.board-completion-track {
+  height: 10px;
+  overflow: hidden;
+  margin-top: 22px;
+  border-radius: 20px;
+  background: #eeede7;
+}
+
+.board-completion-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #c7f044;
+  transition: width 300ms ease;
+}
+
+.board-progress-caption {
+  margin: 9px 0 23px;
+  color: #777a81;
+  font-size: 12px;
+}
+
+.board-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.board-stat-card {
+  position: relative;
+  min-height: 115px;
+  padding: 16px;
+  border: 1px solid #e4e2dc;
+  border-radius: 4px 12px 4px 12px;
+  background: #fff;
+}
+
+.board-stat-icon {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  margin-bottom: 11px;
+  border-radius: 9px;
+}
+
+.stat-icon-total {
+  background: #f0f0eb;
+  color: #55575b;
+}
+
+.stat-icon-progress {
+  background: #e9eaf6;
+  color: #596188;
+}
+
+.stat-icon-completed {
+  background: #edf5dc;
+  color: #66862b;
+}
+
+.stat-icon-overdue {
+  background: #fbeae5;
+  color: #a34c3e;
+}
+
+.board-stat-card > span {
+  display: block;
+  color: #777a81;
+  font-size: 12px;
+}
+
+.board-stat-card > strong {
+  display: block;
+  margin-top: 3px;
+  color: #17191c;
+  font-size: 25px;
+  font-weight: 850;
+}
+
+/* Duty section */
+
+.duty-section-heading > div > p {
+  margin: 8px 0 0;
+  color: #777a81;
+  font-size: 13px;
+}
+
+.duty-search {
+  display: flex;
+  height: 46px;
+  align-items: center;
+  gap: 11px;
+  margin: 25px 0 17px;
+  padding: 0 14px;
+  border: 1px solid #dcdad4;
+  border-radius: 4px 11px 4px 11px;
+  background: #fffdfa;
+  color: #85878d;
+}
+
+.duty-search:focus-within {
+  border-color: #a7ca3a;
+  box-shadow: 0 0 0 3px rgba(197, 235, 70, 0.18);
+}
+
+.duty-search input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #17191c;
+  font: inherit;
+  font-size: 13px;
+}
+
+.duty-search input::placeholder {
+  color: #999ba1;
+}
+
+.duty-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.duty-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #deddd7;
+  border-radius: 30px;
+  background: #fffdfa;
+  color: #666971;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.duty-filter > span {
+  display: grid;
+  min-width: 19px;
+  height: 19px;
+  place-items: center;
+  border-radius: 20px;
+  background: #f0efe9;
+  font-size: 10px;
+}
+
+.duty-filter:hover {
+  border-color: #a7bd69;
+}
+
+.duty-filter.active {
+  border-color: #161616;
+  background: #d5f85a;
+  color: #161616;
+}
+
+.duty-filter.active > span {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+/* Duty cards */
+
+.duty-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.duty-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 19px;
+  border: 1px solid #deddd7;
+  border-radius: 4px 15px 4px 15px;
+  background: #fffdfa;
+  transition: transform 160ms ease, box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+
+.duty-card:hover {
+  transform: translateY(-3px);
+  border-color: #c8d99b;
+  box-shadow: 0 9px 22px rgba(27, 29, 21, 0.065);
+}
+
+.duty-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+  outline-offset: 4px;
+}
+
+.duty-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.duty-card h3 {
+  margin: 19px 0 8px;
+  color: #17191c;
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -0.5px;
+  line-height: 1.3;
+}
+
+.duty-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 40px;
+  margin: 0;
+  color: #73757d;
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.duty-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid #eeede8;
+}
+
+.duty-card-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #686b72;
+  font-size: 11px;
+}
+
+.duty-card-meta svg {
+  flex-shrink: 0;
+  color: #85878d;
+}
+
+.duty-card-meta .duty-overdue-date,
+.duty-card-meta .duty-overdue-date svg {
+  color: #a34739;
+  font-weight: 750;
+}
+
+.overdue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #fbe6e0;
+  color: #9d4136;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.duty-card-view {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 17px;
+  color: #596d24;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.duty-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid #eeede8;
+}
+
+.duty-empty-state {
+  display: flex;
+  min-height: 210px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  border: 1px dashed #d6d5ce;
+  border-radius: 4px 15px 4px 15px;
+  background: rgba(255, 253, 250, 0.65);
+  text-align: center;
+}
+
+.duty-empty-state > div {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 15px;
+  background: #edfacb;
+  color: #526c1c;
+}
+
+.duty-empty-state h3 {
+  margin: 15px 0 5px;
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.duty-empty-state p {
+  margin: 0 0 16px;
+  color: #777a81;
+  font-size: 13px;
+}
+
+/* Responsive duty workspace */
+
+@media (max-width: 760px) {
+  .board-stats-section {
+    margin-top: 25px;
+    padding: 18px;
+  }
+
+  .board-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .board-stat-card {
+    min-height: 105px;
+  }
+
+  .duty-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .duty-section-heading {
+    gap: 16px;
+  }
+
+  .duty-section-heading > .button {
+    width: 100%;
+  }
+
+  .duty-search {
+    margin-top: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .board-stats-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .board-completion-number {
+    font-size: 13px;
+  }
+
+  .duty-filters {
+    gap: 7px;
+  }
+
+  .duty-filter {
+    min-height: 33px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .duty-card {
+    padding: 16px;
+  }
+
+  .duty-card h3 {
+    font-size: 17px;
+  }
+
+  .duty-card-meta {
+    flex-direction: column;
+  }
+}
+
+
+/* =========================================
+   DUTY CARD VIEW ACTION
+========================================= */
+
+.duty-card-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 8px 12px;
+  margin-top: 14px;
+  border: 2px solid #223141;
+  border-radius: 9px;
+  background: #ffda3d;
+  color: #223141;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 0.2s ease, transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.duty-card:hover .duty-card-view,
+.duty-card:focus-within .duty-card-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.duty-card-view:hover {
+  background: #ffe77a;
+}
+
+/* =========================================
+   DUTY DETAILS MODAL
+========================================= */
+
+.duty-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 31, 43, 0.65);
+  backdrop-filter: blur(4px);
+  overflow-y: auto;
+}
+
+.duty-details-modal {
+  width: 100%;
+  max-width: 580px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 30px;
+  border: 3px solid #223141;
+  border-radius: 20px;
+  background: #fffdf5;
+  color: #223141;
+  box-shadow: 8px 8px 0 #223141;
+  animation: dutyModalEnter 0.2s ease-out;
+}
+
+@keyframes dutyModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.duty-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.duty-modal-header h2 {
+  margin: 7px 0 0;
+  font-size: 1.65rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.duty-modal-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #223141;
+  border-radius: 10px;
+  background: #fff3b0;
+  color: #223141;
+  cursor: pointer;
+}
+
+.duty-modal-close:hover {
+  background: #ffda3d;
+}
+
+.duty-modal-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.duty-modal-section {
+  margin-top: 26px;
+}
+
+.duty-modal-section h3 {
+  margin: 0 0 9px;
+  font-size: 1rem;
+}
+
+.duty-modal-section p {
+  margin: 0;
+  color: #536170;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.duty-modal-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.duty-modal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 15px;
+  border: 2px solid #223141;
+  border-radius: 12px;
+  background: #fff3b0;
+}
+
+.duty-modal-info > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.duty-modal-info strong {
+  overflow-wrap: anywhere;
+}
+
+.duty-modal-info small {
+  color: #536170;
+  overflow-wrap: anywhere;
+}
+
+.duty-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 27px;
+  padding-top: 20px;
+  border-top: 1px solid #e5dfcc;
+}
+
+@media (hover: none) {
+  .duty-card-view {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .duty-modal-backdrop {
+    align-items: flex-end;
+    padding: 10px;
+  }
+
+  .duty-details-modal {
+    max-height: 88vh;
+    padding: 22px;
+    border-radius: 18px;
+    box-shadow: 5px 5px 0 #223141;
+  }
+
+  .duty-modal-header h2 {
+    font-size: 1.35rem;
+  }
+
+  .duty-modal-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .duty-modal-actions {
+    flex-direction: column;
+  }
+
+  .duty-modal-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
+/* =========================================
+   RALLY - DUTY PROGRESS TRACKING
+========================================= */
+
+.duty-progress-section {
+  max-width: 760px;
+  margin: 28px auto 0;
+  padding: 30px;
+  border: 2px solid #223141;
+  border-radius: 4px 16px 4px 16px;
+  background: #fffdf5;
+  box-shadow: 5px 5px 0 #223141;
+}
+
+.duty-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.duty-progress-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  color: #223141;
+  font-size: 25px;
+  font-weight: 850;
+  letter-spacing: -0.7px;
+}
+
+.duty-progress-heading h2 svg {
+  color: #223141;
+}
+
+.duty-progress-heading p {
+  margin: 0;
+  color: #737780;
+  font-size: 13px;
+}
+
+.update-count {
+  flex-shrink: 0;
+  padding: 8px 13px;
+  border: 2px solid #223141;
+  border-radius: 20px;
+  background: #ffda3d;
+  color: #223141;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+/* Post update form */
+
+.progress-update-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 21px;
+  border: 2px solid #223141;
+  border-radius: 12px;
+  background: #fff3b0;
+}
+
+.progress-update-form h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 7px;
+  color: #223141;
+  font-size: 17px;
+  font-weight: 850;
+}
+
+.progress-update-form label {
+  margin-top: 5px;
+  color: #223141;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.progress-update-form select,
+.progress-update-form textarea {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1.5px solid #223141;
+  border-radius: 8px;
+  outline: none;
+  background: #fffdf5;
+  color: #223141;
+  font: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.progress-update-form select {
+  min-height: 44px;
+}
+
+.progress-update-form textarea {
+  min-height: 95px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.progress-update-form select:focus,
+.progress-update-form textarea:focus {
+  box-shadow: 0 0 0 3px rgba(255, 218, 61, 0.55);
+}
+
+.progress-update-form textarea::placeholder {
+  color: #92918a;
+}
+
+.progress-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.progress-form-footer small {
+  color: #77756b;
+  font-size: 11px;
+}
+
+.progress-form-footer .button {
+  min-height: 42px;
+  padding: 0 17px;
+  font-size: 13px;
+}
+
+.progress-update-form .form-error {
+  margin: 0;
+}
+
+/* Progress history */
+
+.progress-history {
+  margin-top: 27px;
+}
+
+.progress-update-card {
+  position: relative;
+  display: flex;
+  gap: 15px;
+  padding: 20px 0;
+  border-bottom: 1px solid #e8e5d9;
+}
+
+.progress-update-card:last-child {
+  border-bottom: 0;
+}
+
+.progress-update-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid #223141;
+  border-radius: 50%;
+  background: #ffda3d;
+  color: #223141;
+}
+
+.progress-update-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.progress-update-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.progress-update-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.progress-update-top > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.progress-update-top strong {
+  color: #223141;
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.progress-update-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #85878d;
+  font-size: 11px;
+}
+
+.progress-update-content > p {
+  margin: 12px 0 0;
+  color: #505966;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Status colours */
+
+.progress-update-card .status-pill {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.progress-update-card .status-pending {
+  background: #f0eee8;
+  color: #6b6253;
+}
+
+.progress-update-card .status-in-progress {
+  background: #e8eaf5;
+  color: #596188;
+}
+
+.progress-update-card .status-completed {
+  background: #e8f4ce;
+  color: #527319;
+}
+
+/* Empty state */
+
+.progress-empty-state {
+  display: flex;
+  min-height: 190px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  border: 2px dashed #d6d5ce;
+  border-radius: 12px;
+  background: rgba(255, 243, 176, 0.25);
+  color: #223141;
+  text-align: center;
+}
+
+.progress-empty-state > svg {
+  color: #8a9b4d;
+}
+
+.progress-empty-state h3 {
+  margin: 13px 0 5px;
+  font-size: 16px;
+  font-weight: 850;
+}
+
+.progress-empty-state p {
+  margin: 0;
+  color: #777a81;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+  .duty-progress-section {
+    padding: 20px 16px;
+    box-shadow: 4px 4px 0 #223141;
+  }
+
+  .duty-progress-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .duty-progress-heading h2 {
+    font-size: 21px;
+  }
+
+  .progress-update-form {
+    padding: 16px;
+  }
+
+  .progress-form-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .progress-form-footer .button {
+    width: 100%;
+  }
+
+  .progress-update-card {
+    gap: 10px;
+  }
+
+  .progress-update-avatar {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
+  .progress-update-top {
+    flex-wrap: wrap;
+  }
+}
