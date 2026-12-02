@@ -1,9 +1,11 @@
 import { ArrowLeft, CalendarDays, MapPin } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/useAuth'
 import { api } from '../services/api'
 
 function CreateBoard() {
+  const { user, loading: authLoading } = useAuth()
   const [name, setName] = useState('')
   const [date, setDate] = useState('')
   const [location, setLocation] = useState('')
@@ -11,6 +13,14 @@ function CreateBoard() {
   const [loading, setLoading] = useState(false)
 
   const navigate = useNavigate()
+
+  if (authLoading) {
+    return <main className="app-page">Checking your sign-in...</main>
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()

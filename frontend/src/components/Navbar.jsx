@@ -29,14 +29,6 @@ function Navbar() {
           <span>EventSync</span>
         </Link>
 
-        <div className="nav-links">
-          <Link to={user ? `/dashboard/${user.id}` : '/login'}>
-            Events
-          </Link>
-          <a href="/#teams">Teams</a>
-          <a href="/#how-it-works">How it works</a>
-        </div>
-
         <div className="nav-actions">
           {!loading && (
             <>
