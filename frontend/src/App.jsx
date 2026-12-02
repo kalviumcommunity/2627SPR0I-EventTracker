@@ -1,4 +1,3 @@
-import { Folder, UsersRound, SquareCheckBig } from 'lucide-react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import workstationArt from './assets/eventsync-workstation.png'
 import Navbar from './components/Navbar'
@@ -13,27 +12,6 @@ import TaskDetails from './pages/TaskDetails'
 import './App.css'
 
 function LandingPage() {
-  const steps = [
-    {
-      number: '01 / CREATE',
-      icon: 'folder',
-      title: 'Create event duty boards',
-      description: 'for your campus events.',
-    },
-    {
-      number: '02 / ASSIGN',
-      icon: 'team',
-      title: 'Invite volunteers, assign',
-      description: 'tasks, and set deadlines.',
-    },
-    {
-      number: '03 / TRACK',
-      icon: 'check',
-      title: 'Monitor progress, get updates,',
-      description: 'and close tasks.',
-    },
-  ]
-
   return (
     <main className="landing-page">
       <section className="landing-hero">
@@ -65,25 +43,8 @@ function LandingPage() {
         />
       </section>
 
-      <section className="process-cards" id="how-it-works" aria-label="How it works">
-        {steps.map((step) => (
-          <article className="process-card" key={step.number}>
-            <span className={`process-icon process-icon-${step.icon}`} aria-hidden="true">
-              {step.icon === 'folder' ? <Folder size={43} /> : step.icon === 'team' ? <UsersRound size={43} /> : <SquareCheckBig size={40} />}
-            </span>
-            <div>
-              <span className="step-label">{step.number}</span>
-              <p>{step.title}</p>
-              <p>{step.description}</p>
-            </div>
-          </article>
-        ))}
-      </section>
+      <section id="how-it-works" />
 
-      <section className="landing-bottom" id="teams">
-        <p>One shared board for every event duty.</p>
-        <a href="/register">Bring your crew together <span aria-hidden="true">→</span></a>
-      </section>
     </main>
   )
 }
