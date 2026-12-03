@@ -25,6 +25,8 @@ if (missingEnvVars.length > 0) {
 
 const express = require("express");
 const cors = require("cors");
+const http = require("http");
+const { Server } = require("socket.io");
 
 const {
   connectDB,
@@ -32,9 +34,13 @@ const {
   logDatabaseFailure,
 } = require("./config/db");
 
+const authenticateSocket = require("./middleware/socketAuth");
+const registerChatHandlers = require("./sockets/chat");
+
 const authRoutes = require("./routes/auth");
 const boardRoutes = require("./routes/boards");
 const dutyRoutes = require("./routes/duties");
+const messageRoutes = require("./routes/messages");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -50,10 +56,11 @@ app.use(
 
 app.use(express.json());
 
-// Routes
+// Existing REST API routes
 app.use("/auth", authRoutes);
 app.use("/boards", boardRoutes);
 app.use("/duties", dutyRoutes);
+app.use("/messages", messageRoutes);
 
 // Health check
 app.get("/health", async (req, res) => {
@@ -74,13 +81,33 @@ app.get("/health", async (req, res) => {
   }
 });
 
+// Create the HTTP server
+const httpServer = http.createServer(app);
+
+// Attach Socket.IO to the same HTTP server
+const io = new Server(httpServer, {
+  cors: {
+    origin: process.env.CLIENT_URL,
+    methods: ["GET", "POST"],
+  },
+});
+
+// Authenticate every Socket.IO connection
+io.use(authenticateSocket);
+
+// Register board chat events
+registerChatHandlers(io);
+
+// Make Socket.IO available to Express routes if needed later
+app.set("io", io);
+
 // Start server after database connects
 const startServer = async () => {
   await connectDB();
 
   const PORT = process.env.PORT || 5000;
 
-  app.listen(PORT, () => {
+  httpServer.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
 };

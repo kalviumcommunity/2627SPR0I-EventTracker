@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import TaskCard from '../components/TaskCard'
 import { api } from '../services/api'
+import BoardChat from '../components/BoardChat'
 
 const FILTERS = ['All', 'Pending', 'In Progress', 'Completed', 'Overdue']
 
@@ -532,6 +533,8 @@ function BoardDetails() {
           </section>
         </div>
       )}
+        {/* Board-wide group chat */}
+      <BoardChat boardId={boardId} />
     </main>
   )
 }
