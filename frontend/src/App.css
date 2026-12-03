@@ -130,7 +130,7 @@
 .nav-join {
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 2px 12px 2px 12px;
+  border-radius: 8px;
   white-space: nowrap;
 }
 
@@ -172,14 +172,13 @@
   font-size: clamp(56px, 6vw, 78px);
   font-weight: 850;
   letter-spacing: -5.2px;
-  line-height: 0.94;
+  line-height: 1.04;
 }
 
 .hero-copy h1 span {
-  padding: 0 7px 3px;
-  background: var(--lime);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  display: inline-block;
+  line-height: 1;
+  background: linear-gradient(to bottom, transparent 6px, var(--lime) 6px);
 }
 
 .hero-copy > p {
@@ -201,6 +200,7 @@
   min-width: 202px;
   min-height: 54px;
   font-size: 16px;
+  border-radius: 8px;
 }
 
 .workstation-art {

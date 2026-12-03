@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../services/api'
+import BoardChat from '../components/BoardChat'
 
 const STATUSES = ['Pending', 'In Progress', 'Completed']
 const PRIORITIES = ['Low', 'Medium', 'High']
@@ -603,6 +604,8 @@ function TaskDetails() {
           )}
         </div>
       </section>
+        {/* Same board-wide group chat available on the task page */}
+      <BoardChat boardId={duty.boardId} />
     </main>
   )
 }

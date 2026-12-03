@@ -1,15 +1,25 @@
-## Getting Started
-# EventTracker
+# EventSync
 
-EventTracker is a web application for managing volunteer duties during campus events. It provides organisers and volunteers with a centralized platform to create event boards, manage duties, track task progress, and view updates.
+EventSync is a campus event volunteer coordination platform that helps organisers and volunteers manage event responsibilities in one place. Organisers can create event boards, assign duties, and monitor progress, while volunteers can join boards, manage their assigned responsibilities, and share progress updates. Real-time board chat keeps everyone connected and coordinated.
+
+## Features
+
+- **Google Authentication:** Secure sign-in using Google OAuth and JWT-based authentication.
+- **Event Board Management:** Create boards and invite volunteers using unique invitation codes.
+- **Role-Based Access:** Separate organiser and volunteer permissions at the board level.
+- **Duty Management:** Organisers can create, assign, edit, and delete duties.
+- **Progress Tracking:** Assigned volunteers can submit status updates with comments, creating a persistent progress history.
+- **Real-Time Board Chat:** Board members can communicate through shared, real-time chat.
+- **Persistent Storage:** PostgreSQL stores users, boards, memberships, duties, progress updates, and chat messages.
 
 ## Tech Stack
 
-- **Frontend:** React, Vite
+- **Frontend:** React 19, Vite, React Router
 - **Backend:** Node.js, Express.js
 - **Database:** PostgreSQL
-- **Authentication:** Google OAuth
-- **Containerization:** Docker and Docker Compose
+- **Authentication:** Google OAuth, JWT
+- **Real-Time Communication:** Socket.IO
+- **Containerization:** Docker, Docker Compose
 
 ## Prerequisites
 
@@ -30,7 +40,7 @@ cd 2627SPR0I-EventTracker
 
 ### 2. Configure Environment Variables
 
-Create your backend environment file using the example:
+Create your backend environment file:
 
 ```bash
 cp backend/.env.example backend/.env
@@ -38,9 +48,9 @@ cp backend/.env.example backend/.env
 
 Open `backend/.env` and configure the required values, including:
 
-- PostgreSQL username, password, and database name
+- PostgreSQL credentials and database name
 - Database connection URL
-- Session secret
+- JWT secret
 - Google OAuth client ID
 - Frontend client URL
 
@@ -48,22 +58,32 @@ Do not commit your `.env` file or expose your credentials.
 
 ### 3. Start the Backend and Database
 
-Run the following command from the project root:
+Run this command from the project root:
 
 ```bash
 docker compose --env-file backend/.env up --build -d
 ```
 
-This single command builds and starts both services:
+This builds and starts both services:
 
-- **app:** Builds and runs the EventTracker backend.
+- **app:** Runs the EventSync backend.
 - **postgres:** Runs the PostgreSQL database.
 
 The backend waits for PostgreSQL to become healthy before starting.
 
-### 4. Verify the Services
+To restart the services after changes:
 
-Check the status of both containers:
+```bash
+docker compose --env-file backend/.env up --build -d
+```
+
+To apply the board chat migration to an existing database, if it has not already been applied:
+
+```bash
+docker exec -i 2627spr0i-eventtracker-postgres-1 psql -v ON_ERROR_STOP=1 -U eventtracker_user -d eventtracker < backend/migrations/003_create_board_messages.sql
+```
+
+### 4. Verify the Services
 
 ```bash
 docker compose --env-file backend/.env ps
@@ -73,65 +93,68 @@ PostgreSQL should show a healthy status, and the backend should be running.
 
 ### 5. Test the Backend
 
-Open the following endpoint in your browser:
+Open the following endpoint:
 
-http://localhost:5000/health
+[http://localhost:5000/health](http://localhost:5000/health)
 
 The health endpoint checks the backend and its PostgreSQL connection.
 
 ### 6. Start the Frontend
 
-Open a separate terminal in the project root and run:
+Open a separate terminal in the project root:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the frontend at:
+Open the application at:
 
-http://localhost:5173
+[http://localhost:5173](http://localhost:5173)
 
 ## Docker Compose Commands
 
 | Command | Description |
 |---|---|
-| `docker compose --env-file backend/.env up --build -d` | Build and start the backend and PostgreSQL services |
+| `docker compose --env-file backend/.env up --build -d` | Build and start services |
 | `docker compose --env-file backend/.env ps` | Check service status |
 | `docker compose --env-file backend/.env logs -f` | View service logs |
 | `docker compose --env-file backend/.env logs -f app` | View backend logs |
 | `docker compose --env-file backend/.env down` | Stop and remove containers |
 | `docker compose --env-file backend/.env down -v` | Stop containers and delete the database volume |
 
-**Note:** PostgreSQL data is stored in the named Docker volume `postgres_data`. This preserves database data when containers are stopped or removed. The `down -v` command deletes that volume and its stored data.
+**Note:** PostgreSQL data is stored in the named Docker volume `postgres_data`. This preserves data when containers are stopped or removed. The `down -v` command permanently removes that volume and its stored database data.
 
-The database initialization script is automatically executed when PostgreSQL initializes a new, empty data directory.
+The database initialization script runs automatically when PostgreSQL initializes a new, empty data directory.
 
-## Backend Image Size
+## Testing the Application
 
-Measure the local backend image with:
+Verify the main application workflow:
 
-```bash
-docker build -t eventtracker-backend:lean -f backend/Dockerfile backend
-docker image ls --filter reference=eventtracker-backend:lean --format "{{.Repository}}:{{.Tag}} {{.Size}}"
-```
-
-On Docker Engine 29.5.2, this image measured **272MB**. A fresh build of the previous Dockerfile on the same host measured **294MB**. These are local Docker image sizes, not compressed download sizes or pull-time estimates.
-
-The pinned Node.js 22 Alpine runtime is the largest layer (`163MB` in `docker history`); required production dependencies add `26.4MB`. The image keeps that runtime because the backend needs Node.js. There is no compile step, so no build toolchain is installed. `npm ci --omit=dev` leaves out development tools such as `nodemon`; unused MongoDB session support is removed from production dependencies, while the legacy Mongoose models remain available for development. The Docker build context and final image also exclude `models/`, `tests/`, and `config/schema.sql`; Compose mounts the schema into PostgreSQL separately.
-
-The README startup command above was run with the optimized image, and `/health` returned a healthy response with PostgreSQL connected. **Campus classmate pull: not measured.** No pull duration is claimed.
-
-An image that is smaller but cannot start is not lean for this application; working startup is required.
+1. Sign in using Google OAuth.
+2. Create an event board as an organiser.
+3. Copy the board's invitation code.
+4. Join the board using another account.
+5. Confirm that both users can access the shared board according to their roles.
+6. Create a duty as the organiser and assign it to the volunteer.
+7. Verify that the volunteer can view the assigned duty.
+8. Submit a progress update with a status and comment as the assigned volunteer.
+9. Confirm that the progress history is saved and visible to the organiser.
+10. Verify that volunteers cannot edit restricted duty details or delete duties.
+11. Test real-time messaging between board members.
+12. Refresh and restart the application to verify that authentication and saved data persist.
 
 ## Project Structure
 
 ```text
-EventTracker/
+EventSync/
 ├── backend/
 │   ├── config/
-│   │   └── schema.sql
+│   ├── migrations/
+│   ├── middleware/
+│   ├── models/
 │   ├── routes/
+│   ├── sockets/
 │   ├── Dockerfile
 │   ├── .dockerignore
 │   ├── .env.example
@@ -142,28 +165,21 @@ EventTracker/
 └── package.json
 ```
 
-Removing the named volume deletes the stored database data.
+## Backend Image Optimization
 
-## Testing the Application
+The optimized backend Docker image measured **272 MB**, compared with **294 MB** for the previous Dockerfile on the same Docker Engine version.
 
-Verify the main application workflow manually:
+The optimization uses a Node.js Alpine runtime, installs only production dependencies, and excludes unnecessary files from the build context and final image.
 
-1. Sign in using Google OAuth.
-2. Confirm that the user is authenticated.
-3. Create an event board.
-4. Confirm that the board appears on the dashboard.
-5. Copy the board's invitation code.
-6. Sign in using another account.
-7. Join the board using the invitation code.
-8. Confirm that the joined user can view the same board and its members.
-9. Create a duty as the organiser.
-10. Assign the duty to the volunteer account.
-11. Confirm that the volunteer can view the assigned duty.
-12. Update the duty description and status as the assigned volunteer.
-13. Confirm that the volunteer cannot edit restricted fields or delete the duty.
-14. Confirm that the organiser can edit and delete duties.
-15. Refresh the application and verify that authentication and saved data behave correctly.
-16. Restart the application and PostgreSQL container while retaining the named volume, then confirm that saved data remains available.
+These are local Docker image sizes, not compressed download sizes or pull-time measurements. A classmate's pull duration has not been measured.
+
+## Environment and Security
+
+- Store runtime secrets such as `DATABASE_URL` and `JWT_SECRET` in environment variables, not in source code.
+- Keep `backend/.env` out of Git and use `backend/.env.example` for placeholder configuration.
+- Google OAuth client IDs are identifiers, not secrets, but should still be configured appropriately for the application.
+- Use GitHub Actions secrets only for credentials required by CI workflows.
+- If a secret has been committed, treat it as exposed and rotate or revoke it. Removing it from the latest commit does not remove it from Git history.
 
 ## Test-Gated Image Publishing
 
@@ -173,65 +189,24 @@ This workflow does not gate the live Render deployment. The repository does not 
 
 ## Project Scope
 
-The MVP focuses on:
+EventSync focuses on simplifying campus event coordination through:
 
-- Google OAuth authentication.
-- User identification.
-- Board creation and management.
-- Volunteer invitations through unique invitation codes.
-- Board membership and permissions.
-- Duty creation and assignment.
-- Duty status tracking.
-- Duty updates by assigned volunteers.
-- PostgreSQL relational data storage.
-- PostgreSQL-backed session management.
-- Persistent database storage through Docker volumes.
+- Event board creation and volunteer onboarding.
+- Role-based board membership and permissions.
+- Duty assignment and management.
+- Volunteer progress updates and progress history.
+- Real-time communication between board members.
+- Persistent PostgreSQL data storage.
 
-The following features are outside the initial MVP scope:
-
-- AI-based volunteer assignment.
-- Automated notifications.
-- Volunteer attendance tracking.
-- Payment management.
-- Advanced analytics.
-- Automated scheduling.
-- Real-time chat.
-- Dedicated mobile application.
-- File attachments.
-- Multiple volunteers assigned to one duty.
-- Separate written progress-update history.
-
-## Incident Tracking
-
-The [team board](Docs/team-board.md) tracks the reported sign-in redirect incident. The report is based on the behavior described by the team and has not yet been independently reproduced. Use the [workflow submission checklist](Docs/workflow-submission.md) when preparing a branch, pull request, teammate review, and recording.
+Features such as AI-based volunteer assignment, automated notifications, attendance tracking, payment management, advanced analytics, and a dedicated mobile application are outside the current MVP scope.
 
 ## Demo Link
 
-**Live Demo:** Add your deployed application URL once deployment is complete.
+**Live Demo:** Add your deployed application URL here.
 
-## Project Board
-## Environment and Security
+## Project Documentation
 
-### Where runtime secrets live
-
-For a deployed app, store sensitive values such as `DATABASE_URL` (which includes the database password) and `SESSION_SECRET` in the **faculty-host secret settings** and inject them into the backend at runtime. `GOOGLE_CLIENT_ID` is a client identifier, not a secret; configure it for the backend runtime without putting credentials in frontend `VITE_*` variables. Use a GitHub Actions secret only if a workflow needs a credential; CI secrets are not the deployed app's runtime secret store.
-
-The committed [backend example config](backend/.env.example) uses placeholder credentials. Copy it for local development and replace the placeholders in your ignored `backend/.env`. The backend `.gitignore` ignores `.env` and `.env.*` runtime files while allowing `.env.example` templates. A `.gitignore` rule only prevents an untracked file from being added by normal `git add`; it does not remove a file already tracked or erase it from prior commits.
-
-### Check Git history for committed env files
-
-Fetch current remote branch references, then check every available ref's history for runtime `.env` files (the command lists commit IDs and file paths, not file contents):
-
-```bash
-git fetch --all --prune
-git log --all --full-history --format="%h %s" --name-status -- ":(glob)**/.env" ":(glob)**/.env.*" ":(exclude,glob)**/*.example"
-```
-
-This is a no-cost history check for files named `.env` or `.env.*`, including files later deleted; it excludes `.example` templates. It is not a full secret scanner: it misses secrets pasted into other filenames, unusual or encoded formats, and commits not reachable from refs fetched into this clone (including other clones and forks). A clean result does not prove a secret was never committed.
-
-If the check or a teammate finds a real secret in any commit, do not paste it into the pull request or rewrite shared history yourself. Tell the mentor and rotate/revoke it immediately; deleting it from the latest commit or adding it to `.gitignore` does not remove it from earlier commits.
-
-**Question: “I deleted the password from the latest commit. Is the secret out of Git?” No.** Earlier commits can still contain it, so treat it as exposed, tell the mentor, and rotate it.
+Refer to the `Docs/` directory for project-related documentation, workflow guidance, and team coordination resources.
 
 ## License
 

@@ -1,5 +1,4 @@
-
-const API_BASE_URL =
+export const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 async function apiRequest(endpoint, options = {}) {
@@ -38,6 +37,5 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  delete: (endpoint) =>
-    apiRequest(endpoint, { method: "DELETE" }),
+  delete: (endpoint) => apiRequest(endpoint, { method: "DELETE" }),
 };
