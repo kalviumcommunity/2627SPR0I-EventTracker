@@ -1,5 +1,5 @@
 import { Folder, UsersRound, SquareCheckBig } from 'lucide-react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
 import workstationArt from './assets/eventsync-workstation.png'
 import Navbar from './components/Navbar'
 import BoardDetails from './pages/BoardDetails'
@@ -91,7 +91,18 @@ function LandingPage() {
 function App() {
   return (
     <BrowserRouter>
-      <Navbar />
+      <AppContent />
+    </BrowserRouter>
+  )
+}
+
+function AppContent() {
+  const location = useLocation()
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register'
+
+  return (
+    <>
+      {!isAuthPage && <Navbar />}
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/dashboard/:userId?" element={<Dashboard />} />
@@ -104,7 +115,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="*" element={<LandingPage />} />
       </Routes>
-    </BrowserRouter>
+    </>
   )
 }
 
