@@ -23,6 +23,8 @@ function BoardChat({ boardId }) {
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
 
+  const hasToken = Boolean(localStorage.getItem("token"));
+
   // Scroll to the latest message when messages change.
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -36,16 +38,9 @@ function BoardChat({ boardId }) {
 
     const token = localStorage.getItem("token");
 
-    if (!token) {
-      setError("Please log in to access board chat.");
-      return;
-    }
+    if (!token) return;
 
     let active = true;
-
-    setLoading(true);
-    setError("");
-    setConnectionStatus("connecting");
 
     const socket = io(API_BASE_URL, {
       auth: {
@@ -170,6 +165,23 @@ function BoardChat({ boardId }) {
     };
   }, [isOpen, boardId]);
 
+  // Handle opening and closing the chat panel.
+  function toggleChat() {
+    if (isOpen) {
+      setIsOpen(false);
+      setConnectionStatus("disconnected");
+      setLoading(false);
+      return;
+    }
+
+    setError("");
+    setLoading(hasToken);
+    setConnectionStatus(
+      hasToken ? "connecting" : "disconnected"
+    );
+    setIsOpen(true);
+  }
+
   async function sendMessage(event) {
     event.preventDefault();
 
@@ -224,6 +236,12 @@ function BoardChat({ boardId }) {
     });
   }
 
+  const displayedError =
+    error ||
+    (isOpen && !hasToken
+      ? "Please log in to access board chat."
+      : "");
+
   return (
     <div className="board-chat-container">
       {isOpen && (
@@ -249,7 +267,7 @@ function BoardChat({ boardId }) {
             <button
               type="button"
               className="board-chat-close"
-              onClick={() => setIsOpen(false)}
+              onClick={toggleChat}
               aria-label="Close board chat"
             >
               <X size={21} />
@@ -268,7 +286,15 @@ function BoardChat({ boardId }) {
           </div>
 
           <div className="board-chat-messages">
-            {loading ? (
+            {!hasToken ? (
+              <div className="board-chat-empty">
+                <div className="board-chat-empty-icon">
+                  <MessageCircle size={28} />
+                </div>
+                <h3>Login required</h3>
+                <p>Please log in to access board chat.</p>
+              </div>
+            ) : loading ? (
               <div className="board-chat-loading">
                 <LoaderCircle size={22} className="chat-spinner" />
                 <span>Loading messages...</span>
@@ -320,9 +346,9 @@ function BoardChat({ boardId }) {
             <div ref={messagesEndRef} />
           </div>
 
-          {error && (
+          {displayedError && (
             <p className="board-chat-error" role="alert">
-              {error}
+              {displayedError}
             </p>
           )}
 
@@ -338,7 +364,11 @@ function BoardChat({ boardId }) {
                 placeholder="Write a message..."
                 maxLength={2000}
                 aria-label="Write a chat message"
-                disabled={sending || connectionStatus !== "connected"}
+                disabled={
+                  !hasToken ||
+                  sending ||
+                  connectionStatus !== "connected"
+                }
               />
 
               <span className="board-chat-character-count">
@@ -350,6 +380,7 @@ function BoardChat({ boardId }) {
               type="submit"
               className="board-chat-send"
               disabled={
+                !hasToken ||
                 sending ||
                 !messageInput.trim() ||
                 connectionStatus !== "connected"
@@ -369,7 +400,7 @@ function BoardChat({ boardId }) {
       <button
         type="button"
         className={`board-chat-toggle ${isOpen ? "is-open" : ""}`}
-        onClick={() => setIsOpen((previous) => !previous)}
+        onClick={toggleChat}
         aria-label={isOpen ? "Close board chat" : "Open board chat"}
         aria-expanded={isOpen}
       >
