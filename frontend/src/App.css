@@ -2660,3 +2660,149 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* =========================================
+   PROGRESS HISTORY - VERTICAL TIMELINE
+========================================= */
+
+.progress-history {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* The vertical connecting line */
+.progress-history::before {
+  content: '';
+  position: absolute;
+  left: 32px;
+  top: 34px;
+  bottom: 34px;
+  width: 3px;
+  border-radius: 10px;
+  background: linear-gradient(
+    to bottom,
+    #ffda3d,
+    #e9dca7 75%,
+    transparent
+  );
+}
+
+/* Individual timeline entry */
+.progress-update-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding: 26px 0 30px;
+  border-bottom: 1px solid #eee7d7;
+  background: transparent;
+}
+
+/* Remove the last divider */
+.progress-update-card:last-child {
+  border-bottom: none;
+  padding-bottom: 10px;
+}
+
+/* Avatar sits on top of the timeline */
+.progress-update-avatar {
+  position: relative;
+  z-index: 2;
+  width: 66px;
+  height: 66px;
+  min-width: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid #223141;
+  border-radius: 50%;
+  background: #fffdf5;
+  box-shadow: 0 0 0 5px #fffdf5;
+}
+
+.progress-update-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* Update content */
+.progress-update-content {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.progress-update-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.progress-update-top > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.progress-update-top strong {
+  color: #223141;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.progress-update-time {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #718096;
+  font-size: 14px;
+}
+
+.progress-update-content > p {
+  margin: 0;
+  color: #43546a;
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+/* Responsive timeline */
+@media (max-width: 600px) {
+  .progress-history::before {
+    left: 23px;
+  }
+
+  .progress-update-card {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 15px;
+    padding: 22px 0;
+  }
+
+  .progress-update-avatar {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+  }
+
+  .progress-update-top {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .progress-update-top strong {
+    font-size: 15px;
+  }
+
+  .progress-update-content > p {
+    font-size: 14px;
+  }
+}

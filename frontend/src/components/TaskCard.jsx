@@ -9,7 +9,15 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-function TaskCard({ task, onDelete, onView }) {
+function TaskCard({
+  task,
+  onDelete,
+  onView,
+  currentUserRole,
+}) {
+  const isOrganizer = currentUserRole === 'organiser'
+  const canPostProgress = !isOrganizer && Boolean(task.canEdit)
+
   const dueDateKey = String(task.dueDate || '').slice(0, 10)
 
   const dueDate = dueDateKey
@@ -33,7 +41,7 @@ function TaskCard({ task, onDelete, onView }) {
     dueDateKey < todayKey
 
   const statusClass = task.status.toLowerCase().replace(' ', '-')
-  const priorityClass = task.priority.toLowerCase()
+  const priorityClass = (task.priority || 'Medium').toLowerCase()
 
   return (
     <article className="duty-card">
@@ -49,7 +57,7 @@ function TaskCard({ task, onDelete, onView }) {
             </span>
           ) : (
             <span className={`priority-pill priority-${priorityClass}`}>
-              {task.priority}
+              {task.priority || 'Medium'}
             </span>
           )}
         </div>
@@ -72,24 +80,39 @@ function TaskCard({ task, onDelete, onView }) {
           </span>
         </div>
 
+        {/* ALWAYS VISIBLE TO EVERYONE */}
         <button
           className="duty-card-view"
           type="button"
           onClick={() => onView?.(task)}
-          aria-label={`View details for ${task.title}`}
+          aria-label={`View progress for ${task.title}`}
+          style={{
+            display: 'inline-flex',
+            visibility: 'visible',
+            opacity: 1,
+          }}
         >
-          View details <Eye size={15} />
+          View progress <Eye size={15} />
         </button>
       </div>
 
-      {(task.canEdit || task.canDelete) && (
+      {(isOrganizer || canPostProgress || task.canDelete) && (
         <div className="duty-card-actions">
-          {task.canEdit && (
+          {isOrganizer && (
             <Link
               className="task-action-link"
               to={`/tasks/${task.id}?edit=1`}
             >
-              <Pencil size={14} /> Edit
+              <Pencil size={14} /> Edit duty
+            </Link>
+          )}
+
+          {canPostProgress && (
+            <Link
+              className="task-action-link"
+              to={`/tasks/${task.id}`}
+            >
+              <Pencil size={14} /> Edit progress
             </Link>
           )}
 
