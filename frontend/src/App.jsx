@@ -1,6 +1,4 @@
-import { Folder, UsersRound, SquareCheckBig } from 'lucide-react'
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import workstationArt from './assets/eventsync-workstation.png'
 import Navbar from './components/Navbar'
 import BoardDetails from './pages/BoardDetails'
