@@ -1,4 +1,3 @@
-
 import {
   ArrowLeft,
   CalendarDays,
@@ -13,6 +12,7 @@ import {
   ClipboardList,
   X,
   UserRound,
+  History,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -56,6 +56,20 @@ function formatDate(value) {
   })
 }
 
+function formatDateTime(value) {
+  return new Date(value).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function statusClass(status) {
+  return `status-${status.toLowerCase().replaceAll(' ', '-')}`
+}
+
 function BoardDetails() {
   const { boardId } = useParams()
   const location = useLocation()
@@ -69,7 +83,12 @@ function BoardDetails() {
   const [copied, setCopied] = useState(false)
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState('All')
+
+  // Read-only progress modal state
   const [selectedDuty, setSelectedDuty] = useState(null)
+  const [updates, setUpdates] = useState([])
+  const [updatesLoading, setUpdatesLoading] = useState(false)
+  const [updatesError, setUpdatesError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -89,10 +108,12 @@ function BoardDetails() {
             ...boardResponse.board,
             currentUserRole: boardResponse.currentUserRole,
           })
+
           setDuties(dutiesResponse.duties)
         }
       } catch (fetchError) {
         console.error('Unable to fetch board details:', fetchError)
+
         if (active) {
           setError(fetchError.message || 'Unable to load this event board.')
         }
@@ -108,7 +129,7 @@ function BoardDetails() {
     }
   }, [boardId])
 
-  // Close the duty modal when the user presses Escape.
+  // Close the modal when Escape is pressed.
   useEffect(() => {
     if (!selectedDuty) return
 
@@ -135,6 +156,33 @@ function BoardDetails() {
     } catch (copyError) {
       console.error('Unable to copy the invite code.', copyError)
     }
+  }
+
+  async function openProgress(duty) {
+    setSelectedDuty(duty)
+    setUpdates([])
+    setUpdatesError('')
+    setUpdatesLoading(true)
+
+    try {
+      const { updates: data } = await api.get(
+        `/duties/${duty.id}/updates`
+      )
+
+      setUpdates(data || [])
+    } catch (fetchError) {
+      setUpdatesError(
+        fetchError.message || 'Unable to load progress history.'
+      )
+    } finally {
+      setUpdatesLoading(false)
+    }
+  }
+
+  function closeProgress() {
+    setSelectedDuty(null)
+    setUpdates([])
+    setUpdatesError('')
   }
 
   async function deleteDuty(dutyId) {
@@ -179,18 +227,25 @@ function BoardDetails() {
   }
 
   const members = Array.isArray(board.members) ? board.members : []
+
   const volunteerCount = members.filter(
     (member) => member.role === 'volunteer'
   ).length
 
+  const isOrganizer = board.currentUserRole === 'organiser'
+
   const total = duties.length
+
   const completed = duties.filter(
     (duty) => duty.status === 'Completed'
   ).length
+
   const inProgress = duties.filter(
     (duty) => duty.status === 'In Progress'
   ).length
+
   const overdue = duties.filter(isOverdue).length
+
   const pending = duties.filter(
     (duty) => duty.status === 'Pending'
   ).length
@@ -259,10 +314,12 @@ function BoardDetails() {
             <span>
               <CalendarDays size={15} /> {formattedDate}
             </span>
+
             <span>
               <MapPin size={15} />
               {board.location || 'Location to be announced'}
             </span>
+
             <span>
               <Users size={15} /> {volunteerCount} volunteers
             </span>
@@ -289,6 +346,7 @@ function BoardDetails() {
             <span className="eyebrow">THE BIG PICTURE</span>
             <h2>Event progress</h2>
           </div>
+
           <span className="board-completion-number">
             {completion}% complete
           </span>
@@ -342,14 +400,16 @@ function BoardDetails() {
         <div className="section-heading duty-section-heading">
           <div>
             <span className="eyebrow">EVERY LITTLE THING COUNTS</span>
+
             <h2>
               Event duties
               <span className="count-badge">{total}</span>
             </h2>
+
             <p>All the little things that make your event happen.</p>
           </div>
 
-          {board.currentUserRole === 'organiser' && (
+          {isOrganizer && (
             <Link
               className="button button-primary"
               to={`/boards/${boardId}/duties/new`}
@@ -368,6 +428,7 @@ function BoardDetails() {
           <>
             <div className="duty-search">
               <Search size={18} />
+
               <input
                 type="search"
                 placeholder="Search duties or volunteers..."
@@ -402,7 +463,8 @@ function BoardDetails() {
                 task={duty}
                 key={duty.id}
                 onDelete={deleteDuty}
-                onView={setSelectedDuty}
+                onView={openProgress}
+                currentUserRole={board.currentUserRole}
               />
             ))}
           </div>
@@ -411,7 +473,7 @@ function BoardDetails() {
             <div><ClipboardList size={30} /></div>
             <h3>No duties yet</h3>
             <p>
-              {board.currentUserRole === 'organiser'
+              {isOrganizer
                 ? 'Add your first duty and get your crew moving.'
                 : 'The organiser has not added any duties yet.'}
             </p>
@@ -421,6 +483,7 @@ function BoardDetails() {
             <div><Search size={28} /></div>
             <h3>No duties found</h3>
             <p>Try changing your search or selecting another filter.</p>
+
             <button
               className="button button-secondary"
               type="button"
@@ -435,40 +498,42 @@ function BoardDetails() {
         )}
       </section>
 
-      {/* Read-only duty details modal */}
+      {/* Read-only progress modal */}
       {selectedDuty && (
         <div
           className="duty-modal-backdrop"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
-              setSelectedDuty(null)
+              closeProgress()
             }
           }}
         >
           <section
-            className="duty-details-modal"
+            className="duty-details-modal progress-modal"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="duty-modal-title"
+            aria-labelledby="progress-modal-title"
           >
             <div className="duty-modal-header">
               <div>
-                <span className="eyebrow">DUTY DETAILS</span>
-                <h2 id="duty-modal-title">{selectedDuty.title}</h2>
+                <span className="eyebrow">DUTY PROGRESS</span>
+                <h2 id="progress-modal-title">
+                  {selectedDuty.title}
+                </h2>
               </div>
 
               <button
                 className="duty-modal-close"
                 type="button"
-                onClick={() => setSelectedDuty(null)}
-                aria-label="Close duty details"
+                onClick={closeProgress}
+                aria-label="Close progress"
               >
                 <X size={21} />
               </button>
             </div>
 
             <div className="duty-modal-badges">
-              <span className={`status-pill status-${selectedDuty.status.toLowerCase().replace(' ', '-')}`}>
+              <span className={`status-pill ${statusClass(selectedDuty.status)}`}>
                 {selectedDuty.status}
               </span>
 
@@ -483,49 +548,106 @@ function BoardDetails() {
               )}
             </div>
 
-            <div className="duty-modal-section">
-              <h3>Description</h3>
-              <p>
-                {selectedDuty.description || 'No description provided.'}
-              </p>
-            </div>
 
             <div className="duty-modal-info-grid">
               <div className="duty-modal-info">
-                <span><UserRound size={16} /> ASSIGNED VOLUNTEER</span>
+                <span>
+                  <UserRound size={16} /> ASSIGNED VOLUNTEER
+                </span>
+
                 <strong>
                   {selectedDuty.assignedVolunteer?.name || 'Unassigned'}
                 </strong>
+
                 {selectedDuty.assignedVolunteer?.email && (
                   <small>{selectedDuty.assignedVolunteer.email}</small>
                 )}
               </div>
 
               <div className="duty-modal-info">
-                <span><CalendarDays size={16} /> DUE DATE</span>
+                <span>
+                  <CalendarDays size={16} /> DUE DATE
+                </span>
+
                 <strong>{formatDate(selectedDuty.dueDate)}</strong>
               </div>
 
               <div className="duty-modal-info">
-                <span><Clock3 size={16} /> CREATED ON</span>
+                <span>
+                  <Clock3 size={16} /> CREATED ON
+                </span>
+
                 <strong>{formatDate(selectedDuty.createdAt)}</strong>
               </div>
             </div>
 
-            <div className="duty-modal-actions">
-              {selectedDuty.canEdit && (
-                <Link
-                  className="button button-primary"
-                  to={`/tasks/${selectedDuty.id}?edit=1`}
-                >
-                  Edit duty
-                </Link>
-              )}
+            {/* Progress history: read-only for everyone */}
+            <section className="duty-progress-section modal-progress-history">
+              <div className="duty-progress-heading">
+                <div>
+                  <span className="eyebrow">KEEP EVERYONE UPDATED</span>
+                  <h2>
+                    <History size={22} /> Progress updates
+                  </h2>
+                  <p>Follow the work being done on this duty.</p>
+                </div>
 
+                <span className="update-count">
+                  {updates.length} {updates.length === 1 ? 'update' : 'updates'}
+                </span>
+              </div>
+
+              {updatesLoading ? (
+                <p className="empty-note">Loading progress history...</p>
+              ) : updatesError ? (
+                <p className="form-error" role="alert">
+                  {updatesError}
+                </p>
+              ) : updates.length === 0 ? (
+                <div className="progress-empty-state">
+                  <History size={30} />
+                  <h3>No progress updates yet</h3>
+                  <p>Updates posted for this duty will appear here.</p>
+                </div>
+              ) : (
+                <div className="progress-history">
+                  {updates.map((item) => (
+                    <article className="progress-update-card" key={item.id}>
+                      <div className="progress-update-avatar">
+                        {item.userPicture
+                          ? <img src={item.userPicture} alt="" />
+                          : <UserRound size={19} />}
+                      </div>
+
+                      <div className="progress-update-content">
+                        <div className="progress-update-top">
+                          <div>
+                            <strong>{item.userName || 'Team member'}</strong>
+
+                            <span className="progress-update-time">
+                              <Clock3 size={13} />
+                              {formatDateTime(item.createdAt)}
+                            </span>
+                          </div>
+
+                          <span className={`status-pill ${statusClass(item.status)}`}>
+                            {item.status}
+                          </span>
+                        </div>
+
+                        <p>{item.comment}</p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <div className="duty-modal-actions">
               <button
                 className="button button-secondary"
                 type="button"
-                onClick={() => setSelectedDuty(null)}
+                onClick={closeProgress}
               >
                 Close
               </button>
@@ -533,7 +655,8 @@ function BoardDetails() {
           </section>
         </div>
       )}
-        {/* Board-wide group chat */}
+
+      {/* Board-wide group chat */}
       <BoardChat boardId={boardId} />
     </main>
   )
