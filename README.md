@@ -181,6 +181,12 @@ These are local Docker image sizes, not compressed download sizes or pull-time m
 - Use GitHub Actions secrets only for credentials required by CI workflows.
 - If a secret has been committed, treat it as exposed and rotate or revoke it. Removing it from the latest commit does not remove it from Git history.
 
+## Test-Gated Image Publishing
+
+The `Build and Publish EventTracker Image` workflow runs the backend test suite for pull requests to `main` and pushes to `feature/pipeline-image`. Its `build-and-push` job declares `needs: test` and runs only for pushes, so a failed test job prevents publishing and pull requests never publish an image.
+
+This workflow does not gate the live Render deployment. The repository does not define a Render deploy job, and the Render auto-deploy and GitHub branch-protection settings have not been verified here. A direct push or a host-side auto-deploy may therefore bypass this workflow; verify those settings before claiming the live release is protected. A green run after tests pass does not demonstrate what happens when a test fails.
+
 ## Project Scope
 
 EventSync focuses on simplifying campus event coordination through:

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '../context/useAuth'
+import AuthShowcase from '../components/AuthShowcase'
 
 function Register() {
   const navigate = useNavigate()
@@ -53,30 +54,37 @@ localStorage.setItem('token', data.token)
   }
 
   return (
-    <main className="app-page form-page">
-      <Link className="back-link" to="/">
-        <ArrowLeft size={16} /> Back to EventSync
-      </Link>
-
-      <section className="form-card">
-        <span className="eyebrow">MAKE ROOM FOR GOOD THINGS</span>
-        <h1>Join the crew.</h1>
-        <p>Create an account and start getting your next event in sync.</p>
-
-        <div className="form-submit">
-          <GoogleLogin
-            text="signup_with"
-            onSuccess={handleGoogleSuccess}
-            onError={() => setError('Google sign-up failed. Please try again.')}
-          />
+    <main className="auth-page">
+      <AuthShowcase />
+      <section className="auth-panel">
+        <div className="auth-panel-top">
+          <Link className="auth-back-link" to="/">
+            <ArrowLeft size={16} /> Back to EventSync
+          </Link>
         </div>
 
-        {loading && <p>Creating your account...</p>}
-        {error && <p className="demo-note">{error}</p>}
+        <div className="auth-card">
+          <span className="auth-eyebrow">MAKE ROOM FOR GOOD THINGS</span>
+          <h1>Join the crew.</h1>
+          <p className="auth-support">Create your account and start getting your next event in sync.</p>
 
-        <p className="form-hint">
-          Already have an account? <Link to="/login">Log in</Link>
-        </p>
+          <div className="auth-divider"><span>Continue with Google</span></div>
+          <div className="auth-google">
+            <GoogleLogin
+              text="signup_with"
+              shape="rectangular"
+              onSuccess={handleGoogleSuccess}
+              onError={() => setError('Google sign-up failed. Please try again.')}
+            />
+          </div>
+
+          {loading && <p className="auth-status">Creating your account...</p>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
+
+          <p className="auth-switch">
+            Already have an account? <Link to="/login">Log in</Link>
+          </p>
+        </div>
       </section>
     </main>
   )

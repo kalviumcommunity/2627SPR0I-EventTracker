@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '../context/useAuth'
+import AuthShowcase from '../components/AuthShowcase'
 
 function Login() {
   const navigate = useNavigate()
@@ -54,30 +55,37 @@ localStorage.setItem('token', data.token)
   }
 
   return (
-    <main className="app-page form-page">
-      <Link className="back-link" to="/">
-        <ArrowLeft size={16} /> Back to EventSync
-      </Link>
-
-      <section className="form-card">
-        <span className="eyebrow">GOOD TO HAVE YOU BACK</span>
-        <h1>Welcome back.</h1>
-        <p>Log in to pick up where your crew left off.</p>
-
-        <div className="form-submit">
-          <GoogleLogin
-            text="continue_with"
-            onSuccess={handleGoogleSuccess}
-            onError={() => setError('Google sign-in failed. Please try again.')}
-          />
+    <main className="auth-page">
+      <AuthShowcase />
+      <section className="auth-panel">
+        <div className="auth-panel-top">
+          <Link className="auth-back-link" to="/">
+            <ArrowLeft size={16} /> Back to EventSync
+          </Link>
         </div>
 
-        {loading && <p>Signing you in...</p>}
-        {error && <p className="demo-note">{error}</p>}
+        <div className="auth-card">
+          <span className="auth-eyebrow">WELCOME BACK</span>
+          <h1>Good to see you again.</h1>
+          <p className="auth-support">Pick up where your team left off.</p>
 
-        <p className="form-hint">
-          New to EventSync? <Link to="/register">Join the crew</Link>
-        </p>
+          <div className="auth-divider"><span>Continue with Google</span></div>
+          <div className="auth-google">
+            <GoogleLogin
+              text="continue_with"
+              shape="rectangular"
+              onSuccess={handleGoogleSuccess}
+              onError={() => setError('Google sign-in failed. Please try again.')}
+            />
+          </div>
+
+          {loading && <p className="auth-status">Signing you in...</p>}
+          {error && <p className="auth-error" role="alert">{error}</p>}
+
+          <p className="auth-switch">
+            Don&apos;t have an account? <Link to="/register">Join the crew</Link>
+          </p>
+        </div>
       </section>
     </main>
   )
