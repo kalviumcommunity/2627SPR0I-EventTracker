@@ -71,12 +71,6 @@ This builds and starts both services:
 
 The backend waits for PostgreSQL to become healthy before starting.
 
-To restart the services after changes:
-
-```bash
-docker compose --env-file backend/.env up --build -d
-```
-
 To apply the board chat migration to an existing database, if it has not already been applied:
 
 ```bash
@@ -95,7 +89,7 @@ PostgreSQL should show a healthy status, and the backend should be running.
 
 Open the following endpoint:
 
-[http://localhost:5000/health](http://localhost:5000/health)
+http://localhost:5000/health
 
 The health endpoint checks the backend and its PostgreSQL connection.
 
@@ -110,22 +104,27 @@ npm run dev
 
 Open the application at:
 
-[http://localhost:5173](http://localhost:5173)
+http://localhost:5173
 
 ## Docker Compose Commands
 
-| Command | Description |
-|---|---|
-| `docker compose --env-file backend/.env up --build -d` | Build and start services |
-| `docker compose --env-file backend/.env ps` | Check service status |
-| `docker compose --env-file backend/.env logs -f` | View service logs |
-| `docker compose --env-file backend/.env logs -f app` | View backend logs |
-| `docker compose --env-file backend/.env down` | Stop and remove containers |
-| `docker compose --env-file backend/.env down -v` | Stop containers and delete the database volume |
+Useful commands for managing the application:
 
-**Note:** PostgreSQL data is stored in the named Docker volume `postgres_data`. This preserves data when containers are stopped or removed. The `down -v` command permanently removes that volume and its stored database data.
+```bash
+# Start backend and database
+docker compose --env-file backend/.env up --build -d
 
-The database initialization script runs automatically when PostgreSQL initializes a new, empty data directory.
+# Check service status
+docker compose --env-file backend/.env ps
+
+# View logs
+docker compose --env-file backend/.env logs -f
+
+# Stop services
+docker compose --env-file backend/.env down
+```
+
+**Note:** PostgreSQL data is persisted using a named Docker volume. Use `docker compose --env-file backend/.env down -v` only when you intentionally want to delete the stored database data.
 
 ## Testing the Application
 
@@ -165,28 +164,6 @@ EventSync/
 └── package.json
 ```
 
-## Backend Image Optimization
-
-The optimized backend Docker image measured **272 MB**, compared with **294 MB** for the previous Dockerfile on the same Docker Engine version.
-
-The optimization uses a Node.js Alpine runtime, installs only production dependencies, and excludes unnecessary files from the build context and final image.
-
-These are local Docker image sizes, not compressed download sizes or pull-time measurements. A classmate's pull duration has not been measured.
-
-## Environment and Security
-
-- Store runtime secrets such as `DATABASE_URL` and `JWT_SECRET` in environment variables, not in source code.
-- Keep `backend/.env` out of Git and use `backend/.env.example` for placeholder configuration.
-- Google OAuth client IDs are identifiers, not secrets, but should still be configured appropriately for the application.
-- Use GitHub Actions secrets only for credentials required by CI workflows.
-- If a secret has been committed, treat it as exposed and rotate or revoke it. Removing it from the latest commit does not remove it from Git history.
-
-## Test-Gated Image Publishing
-
-The `Build and Publish EventTracker Image` workflow runs the backend test suite for pull requests to `main` and pushes to `feature/pipeline-image`. Its `build-and-push` job declares `needs: test` and runs only for pushes, so a failed test job prevents publishing and pull requests never publish an image.
-
-This workflow does not gate the live Render deployment. The repository does not define a Render deploy job, and the Render auto-deploy and GitHub branch-protection settings have not been verified here. A direct push or a host-side auto-deploy may therefore bypass this workflow; verify those settings before claiming the live release is protected. A green run after tests pass does not demonstrate what happens when a test fails.
-
 ## Project Scope
 
 EventSync focuses on simplifying campus event coordination through:
@@ -202,7 +179,7 @@ Features such as AI-based volunteer assignment, automated notifications, attenda
 
 ## Demo Link
 
-**Live Demo:** Add your deployed application URL here.
+**Live Demo:** https://eventtracker-frontend-426m.onrender.com/
 
 ## Project Documentation
 
